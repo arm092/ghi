@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICE_REF = 'v1.0.0'
+SERVICE_REF = 'v0.4.0'
 spec = importlib.util.spec_from_file_location('http_benchmark', ROOT / 'benchmarks/http-api/run.py')
 helpers = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helpers)

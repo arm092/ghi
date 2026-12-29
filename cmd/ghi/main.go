@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-var version = "1.1.0"
+var version = "0.5.0"
 
 func main() { os.Exit(run(os.Args[1:])) }
 

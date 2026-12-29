@@ -6,9 +6,9 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.1.0](https://github.com/arm092/ghi/releases/tag/v1.1.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand v0.1.11](https://github.com/arm092/ghi-goland/releases/tag/v0.1.11).
+**Current release:** [Ghi v0.5.0](https://github.com/arm092/ghi/releases/tag/v0.5.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand v0.1.11](https://github.com/arm092/ghi-goland/releases/tag/v0.1.11).
 
-Ghi 1.0 defines the source and tool compatibility contract below. This README documents the implemented language; the [examples](examples) provide runnable projects.
+The planned Ghi 1.0 release defines the source and tool compatibility contract below. This README documents the implemented language; the [examples](examples) provide runnable projects.
 
 The language tools and GoLand plugin are released under the [MIT License](LICENSE).
 
@@ -38,7 +38,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.1.0).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v0.5.0).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.1.0/ghi_v1.1.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v0.5.0/ghi_v0.5.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -76,7 +76,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. Update with `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.1.0/ghi_v1.1.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v0.5.0/ghi_v0.5.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -481,13 +481,13 @@ The initial missing-record allocation profile attributed about 10% of allocated 
 
 A separate controlled Ghi before/after comparison used the saved original binary, 30000 requests per sample and five alternating repeats. On 404, median allocation bytes fell from 7002 to 6375 with one client and 7169 to 6541 with 16 (about 9%); approximately five allocations/request were removed. Median throughput increased 5.5% and 1.6% respectively. Successful reads/history saved about one allocation; their timing changes were mixed. These are measured service improvements, not a general exception-runtime speedup. [Before/after samples](tests/performance/results/request-journal-query-before-after.json), [initial allocation profile](tests/performance/results/request-journal-initial-ghi-allocs.txt), [final allocation profile](tests/performance/results/request-journal-final-ghi-allocs.txt), [final CPU profile](tests/performance/results/request-journal-final-ghi-cpu.txt).
 
-Reproduce from a Git checkout containing tag `v1.0.0`, with Go, Git and Python 3 installed:
+Reproduce from a Git checkout containing tag `v0.4.0`, with Go, Git and Python 3 installed:
 
 ```sh
 python benchmarks/request-journal/run.py --requests 10000 --runs 5 --profile --output .work/journal-results.json
 ```
 
-The comparison runner uses the pre-authentication service source from tag `v1.0.0` so its workload matches the independent Go implementation. The current production service additionally checks sessions and scopes SQL by owner; these historical comparison numbers do not measure that extra work. The runner builds both implementations, installs locked Ghi packages, checks Go dependency versions, verifies responses and records binary/source fingerprints. It retains temporary binaries/databases/profiles under `.work/journal-bench-*` for inspection. `--baseline-ghi PATH` compares with a saved instrumented Ghi server; `--scenarios get history missing` restricts the workload. The native `BenchmarkRequestRead` command measures the current authenticated handler.
+The comparison runner uses the pre-authentication service source from tag `v0.4.0` so its workload matches the independent Go implementation. The current production service additionally checks sessions and scopes SQL by owner; these historical comparison numbers do not measure that extra work. The runner builds both implementations, installs locked Ghi packages, checks Go dependency versions, verifies responses and records binary/source fingerprints. It retains temporary binaries/databases/profiles under `.work/journal-bench-*` for inspection. `--baseline-ghi PATH` compares with a saved instrumented Ghi server; `--scenarios get history missing` restricts the workload. The native `BenchmarkRequestRead` command measures the current authenticated handler.
 
 ## Files, namespaces and imports
 
@@ -634,9 +634,9 @@ func main() {
 - Trailing parameters may have defaults. Required parameters cannot follow optional parameters. Method overloading is not supported.
 - An omitted parent constructor call is allowed when the parent can be initialized without arguments.
 
-### Abstract classes and static members (v1.1.0)
+### Abstract classes and static members (v0.5.0)
 
-Abstract classes and static members are available starting with Ghi 1.1.0.
+Abstract classes and static members are available starting with Ghi 0.5.0.
 
 ```ghi
 abstract class Greeter {
@@ -1158,7 +1158,7 @@ For deployment, build with `ghi build -o bin/task-api .`, copy the binary and `s
 ### Standalone Request Journal
 
 [Request Journal](services/request-journal) is an authenticated backend service
-written in Ghi. It uses the published Ghi 1.1.0 compiler, Mojave 0.1.0 and locked
+written in Ghi. It uses the published Ghi 0.5.0 compiler, Mojave 0.1.0 and locked
 `arm092/migrations`, `arm092/validation` and `arm092/config` packages. PostgreSQL
 uses pgx; SQLite remains the default for local development.
 
@@ -1259,7 +1259,7 @@ Set `JOURNAL_PORT` to change host port 8080. Store the database password in your
 deployment secret manager or an untracked `.env` file and keep it when restarting
 the stack. Changing the variable does not rotate credentials in an existing
 PostgreSQL volume. `docker compose down` retains data; deleting the volume deletes
-the database. The Docker build uses the published Ghi 1.1.0 archive and the
+the database. The Docker build uses the published Ghi 0.5.0 archive and the
 committed dependency lock, and the runtime image contains only the service and
 migrations. For SQLite deployments, the same image accepts a writable `/data`
 volume and defaults to `/data/journal.db`.
@@ -1278,7 +1278,7 @@ temporary containers and volumes. Both clean up their own resources.
 
 ### Ghi 1.0
 
-Ghi 1.0 includes enums, nullable types, generic inheritance, closures, typed exceptions, ternary expressions, match, Go interoperability and backend concurrency. Structural interface conversions require public methods even through native `any` and type switches. Defers inside exception blocks run at the enclosing function exit; callbacks scheduled by Go libraries preserve the concrete exception type, code and source trace.
+This release includes enums, nullable types, generic inheritance, closures, typed exceptions, ternary expressions, match, Go interoperability and backend concurrency. Structural interface conversions require public methods even through native `any` and type switches. Defers inside exception blocks run at the enclosing function exit; callbacks scheduled by Go libraries preserve the concrete exception type, code and source trace.
 
 ### Compiler fixes in v0.2.5
 
