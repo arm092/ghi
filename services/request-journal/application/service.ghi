@@ -1,43 +1,11 @@
 namespace application
 
 import arm092.validation.Validator
+
+import domain
 import context "go:context"
 import math "go:math"
-import strings "go:strings"
-import domain
 import storage.Repository
-
-func title(check Validator, value string) string {
-	value = strings.TrimSpace(value)
-	check.RequiredText("title", value)
-	check.TextLength("title", value, 1, 200)
-	if strings.ContainsRune(value, 0) {
-		check.Reject("title", "nul_character")
-	}
-
-	return value
-}
-
-func validateStatus(check Validator, value string) {
-	check.OneOf("status", value, []string{
-		domain.Status.Open,
-		domain.Status.InProgress,
-		domain.Status.Resolved,
-	})
-}
-
-func requireValid(check Validator) {
-	if !check.Valid() {
-		failure := new domain.InvalidInput("invalid request fields")
-		for _, violation := range check.Errors() {
-			failure.violations = append(failure.violations, domain.FieldViolation{
-				Field: violation.Field(),
-				Code: violation.Code(),
-			})
-		}
-		throw failure
-	}
-}
 
 public class Service {
 	private repository Repository
@@ -54,7 +22,7 @@ public class Service {
 		check := new Validator()
 		value = title(check, value)
 		if status != "" {
-			check.Reject("status", "initial_status")
+			check.reject("status", "initial_status")
 		}
 		requireValid(check)
 
@@ -70,8 +38,8 @@ public class Service {
 		if status != "" {
 			validateStatus(check, status)
 		}
-		check.IntRange("limit", limit, 1, 100)
-		check.IntRange("offset", offset, 0, math.MaxInt)
+		check.intRange("limit", limit, 1, 100)
+		check.intRange("offset", offset, 0, math.MaxInt)
 		requireValid(check)
 
 		return this.repository.List(ctx, status, limit, offset)

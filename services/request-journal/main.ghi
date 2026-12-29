@@ -1,4 +1,7 @@
 namespace main
+import application.AuthService
+import application.Service
+import config
 
 import context "go:context"
 import errors "go:errors"
@@ -9,9 +12,6 @@ import os "go:os"
 import signal "go:os/signal"
 import syscall "go:syscall"
 import time "go:time"
-import application.AuthService
-import application.Service
-import config
 import httpapi
 import storage.AuthRepository
 import storage.Repository

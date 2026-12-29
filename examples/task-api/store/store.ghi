@@ -1,4 +1,4 @@
-namespace app.store
+namespace store
 
 import arm092.migrations.Migrator
 import sql "go:database/sql"
@@ -14,7 +14,7 @@ public class Store {
 				migrations = MigrationDirectory()
 			}
 			migrator := new Migrator(this.db, migrations)
-			migrator.Up()
+			migrator.up()
 		} catch err Exception {
 			this.db.Close()
 			throw err

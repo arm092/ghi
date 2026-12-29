@@ -1,4 +1,4 @@
-namespace app.store
+namespace store
 
 public type Task struct {
 	ID int64

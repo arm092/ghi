@@ -1,12 +1,12 @@
 namespace httpapi
 
+import domain
+
 import net "go:net"
 import http "go:net/http"
 
 import sync "go:sync"
 import time "go:time"
-
-import domain
 
 public class AuthLimiter {
 	private mu * sync.Mutex

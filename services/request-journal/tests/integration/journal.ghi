@@ -1,6 +1,10 @@
 namespace tests.integration
+import application.AuthService
+import application.Service
 
 import arm092.migrations.Migrator
+import config
+import domain
 import context "go:context"
 import sql "go:database/sql"
 import json "go:encoding/json"
@@ -13,10 +17,6 @@ import runtime "go:runtime"
 import strings "go:strings"
 import testing "go:testing"
 import time "go:time"
-import application.AuthService
-import application.Service
-import config
-import domain
 import httpapi
 import storage.AuthRepository
 import storage.Repository
@@ -345,7 +345,7 @@ public func TestAccountMigrationKeepsLegacyRecordsPrivate(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "legacy.db")
 	db := sql.Open("sqlite", path)
-	new Migrator(db, old).Up()
+	new Migrator(db, old).up()
 	db.Exec("INSERT INTO requests(title,status,created_at,updated_at) VALUES ('Legacy private record','open','old','old')")
 	db.Close()
 	repository := new Repository(path, migrations())
@@ -368,8 +368,8 @@ public func TestAccountMigrationKeepsLegacyRecordsPrivate(t *testing.T) {
 	if count != 1 {
 		t.Fatal("migration discarded legacy data")
 	}
-	new Migrator(repository.Database(), migrations()).Down(1)
-	new Migrator(repository.Database(), migrations()).Up()
+	new Migrator(repository.Database(), migrations()).down(1)
+	new Migrator(repository.Database(), migrations()).up()
 	count = 0
 	repository.Database().QueryRow("SELECT COUNT(*) FROM requests WHERE user_id IS NULL").Scan(&count)
 	if count != 1 {

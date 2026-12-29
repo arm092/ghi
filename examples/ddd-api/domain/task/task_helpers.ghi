@@ -1,0 +1,14 @@
+namespace domain.task
+
+import strings "go:strings"
+import utf8 "go:unicode/utf8"
+
+func normalizeTitle(title string) string {
+	title = strings.TrimSpace(title)
+	length := utf8.RuneCountInString(title)
+	if length < 1 || length > 200 {
+		throw new ValidationError("title must contain between 1 and 200 characters")
+	}
+
+	return title
+}

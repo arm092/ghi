@@ -263,7 +263,7 @@ public func TestRepositoryMissingRowsAndCancellation(t *testing.T) {
 		users.Find(context.Background(), missing)
 	} catch err user.NotFoundError {
 		userMissing = err.code == 2002 && err.message == "user " + missing + " was not found" && err.typeName == "domain.user.NotFoundError"
-		if len(err.stackTrace) == 0 || !strings.HasSuffix(err.stackTrace[0].file, "users.ghi") || !strings.Contains(err.stackTrace[0].functionName, "UserRepository.Find") {
+		if len(err.stackTrace) == 0 || !strings.HasSuffix(err.stackTrace[0].file, "user_repository.ghi") || !strings.Contains(err.stackTrace[0].functionName, "UserRepository.Find") {
 			t.Fatal("missing user lost its repository stack")
 		}
 	}

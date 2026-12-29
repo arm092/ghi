@@ -1,33 +1,5 @@
 namespace domain.user
-import mail "go:net/mail"
 
-import strings "go:strings"
-import utf8 "go:unicode/utf8"
-
-func normalizedName(name string) string {
-	name = strings.TrimSpace(name)
-	if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 100 {
-		throw new ValidationError("name must contain between 1 and 100 characters")
-	}
-
-	return name
-}
-func normalizedEmail(email string) string {
-	email = strings.ToLower(strings.TrimSpace(email))
-	if len(email) > 254 {
-		throw new ValidationError("email is too long")
-	}
-	try {
-		parsed := mail.ParseAddress(email)
-		if parsed.Address != email {
-			throw new ValidationError("email must be a plain email address")
-		}
-	} catch err GoError {
-		throw new ValidationError("email must be a valid email address")
-	}
-
-	return email
-}
 public class User {
 	private id string
 	private name string

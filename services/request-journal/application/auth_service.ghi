@@ -1,13 +1,13 @@
 namespace application
 
+import domain
+
 import context "go:context"
 import rand "go:crypto/rand"
 
 import base64 "go:encoding/base64"
 
 import time "go:time"
-
-import domain
 import storage.AuthRepository
 
 public class AuthService {

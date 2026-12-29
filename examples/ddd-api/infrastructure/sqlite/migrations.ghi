@@ -43,7 +43,7 @@ func initializeSchema(db *sql.DB, directory string) {
 	db.Exec("PRAGMA foreign_keys = ON")
 	db.Exec("PRAGMA busy_timeout = 5000")
 	migrator := new Migrator(db, directory)
-	applied := migrator.UpWithAdoption(func(tx *sql.Tx, name string) bool {
+	applied := migrator.upWithAdoption(func(tx *sql.Tx, name string) bool {
 		// Older DDD versions added this column before the migration ledger existed.
 		if name != "002_task_assignee.sql" {
 			return false

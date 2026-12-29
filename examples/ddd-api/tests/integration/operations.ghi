@@ -183,10 +183,10 @@ public func TestMigrationPackageRollsBackAndReappliesDDDSchema(t *testing.T) {
 	database.SetMaxOpenConns(1)
 	database.Exec("PRAGMA foreign_keys = ON")
 	migrator := new Migrator(database, sqlite.MigrationDirectory())
-	if migrator.Up() != 3 || migrator.Version() != "003_assignee_index.sql" {
+	if migrator.up() != 3 || migrator.version() != "003_assignee_index.sql" {
 		t.Fatal("initial schema version incorrect")
 	}
-	if migrator.Down(3) != 3 || migrator.Version() != "" {
+	if migrator.down(3) != 3 || migrator.version() != "" {
 		t.Fatal("schema rollback failed")
 	}
 	var remaining int
@@ -194,7 +194,7 @@ public func TestMigrationPackageRollsBackAndReappliesDDDSchema(t *testing.T) {
 	if remaining != 0 {
 		t.Fatal("rollback left application schema behind")
 	}
-	if migrator.Up() != 3 || migrator.Up() != 0 {
+	if migrator.up() != 3 || migrator.up() != 0 {
 		t.Fatal("reapply was not idempotent")
 	}
 	database.Exec("INSERT INTO users(id,name,email) VALUES ('owner','Owner','owner@example.com')")

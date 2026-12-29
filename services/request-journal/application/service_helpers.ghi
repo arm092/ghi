@@ -1,0 +1,38 @@
+namespace application
+
+import arm092.validation.Validator
+import domain
+
+import strings "go:strings"
+
+func title(check Validator, value string) string {
+	value = strings.TrimSpace(value)
+	check.requiredText("title", value)
+	check.textLength("title", value, 1, 200)
+	if strings.ContainsRune(value, 0) {
+		check.reject("title", "nul_character")
+	}
+
+	return value
+}
+
+func validateStatus(check Validator, value string) {
+	check.oneOf("status", value, []string{
+		domain.Status.Open,
+		domain.Status.InProgress,
+		domain.Status.Resolved,
+	})
+}
+
+func requireValid(check Validator) {
+	if !check.valid() {
+		failure := new domain.InvalidInput("invalid request fields")
+		for _, violation := range check.errors() {
+			failure.violations = append(failure.violations, domain.FieldViolation{
+				Field: violation.getField(),
+				Code: violation.getCode(),
+			})
+		}
+		throw failure
+	}
+}

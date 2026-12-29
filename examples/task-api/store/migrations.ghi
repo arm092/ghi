@@ -1,4 +1,4 @@
-namespace app.store
+namespace store
 
 import os "go:os"
 import filepath "go:path/filepath"

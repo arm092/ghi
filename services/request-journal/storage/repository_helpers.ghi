@@ -1,0 +1,16 @@
+namespace storage
+
+import sql "go:database/sql"
+import errors "go:errors"
+import _ "go:github.com/jackc/pgx/v5/stdlib"
+import _ "go:modernc.org/sqlite"
+
+func rollback(tx *sql.Tx) {
+	try {
+		tx.Rollback()
+	} catch err GoError {
+		if !errors.Is(err.cause, sql.ErrTxDone) {
+			throw err
+		}
+	}
+}

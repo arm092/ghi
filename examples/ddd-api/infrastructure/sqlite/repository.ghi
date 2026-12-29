@@ -4,15 +4,8 @@ import domain.user
 
 import context "go:context"
 import sql "go:database/sql"
-import errors "go:errors"
-import driver "go:modernc.org/sqlite"
+
 import strings "go:strings"
-
-func constraintFailure(cause error) bool {
-	var failure * driver.Error
-
-	return errors.As(cause, &failure) && failure.Code() & 255 == 19
-}
 
 public class Repository implements task.Repository {
 	private db * sql.DB
