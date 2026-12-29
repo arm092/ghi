@@ -1100,7 +1100,26 @@ It demonstrates status and price selection, parenthesized nesting, nullable obje
 
 ## Testing and formatting
 
-Application tests belong in a separate project-root `tests/` directory. Production builds exclude that directory, and production namespaces cannot import test namespaces. Tests use Go's `testing` package through native imports; see the [DDD tests](examples/ddd-api/tests) for unit and integration examples.
+Application tests belong in a separate project-root `tests/` directory. Production builds exclude that directory, and production namespaces cannot import test namespaces. Use the built-in `ghi.test` namespace in files under `tests/`. The test runner also accepts existing `go:testing` suites. No package installation is required. Run the [working example](examples/testing/tests/users.ghi) with `ghi test -v examples/testing`.
+
+```ghi
+namespace tests
+
+import ghi.test
+
+func TestSequence(t *test.T) {
+    ids := test.NewFactory((n int) int => {
+        return n * 10
+    })
+    test.Equal(t, 10, ids.Make())
+    test.Equal(t, []int{20, 30}, ids.Many(2))
+}
+```
+
+- `test.Equal(t, want, got)` compares values deeply, including slices and maps. `NotEqual`, `True`, `False` and `Contains` report failures and continue. `test.Require(t, ok, message)` stops the current test. Use `*test.B` for benchmarks.
+- `test.Request(t, handler, method, target, body, headers...)` runs an HTTP handler in memory. Optional headers use `http.Header`. Check `test.Status(t, response, 201)` and `test.JSONEqual(t, expected, response.Body.String())`. JSON comparison ignores whitespace and object key order, preserves array order and compares number literals exactly.
+- `test.Fixture(t, "user.json")` reads text relative to `tests/fixtures/`. `test.FixtureJSON[map[string]string](t, "user.json")` decodes a fresh typed value. Missing files, invalid JSON and paths escaping the fixture root fail the test. The project loader, formatter and quality commands skip this data directory during project scans.
+- Each `test.NewFactory` owns a sequence starting at 1. `Make()` calls the builder once and `Many(n)` returns a typed slice of n values. Builders can return Ghi objects and capture local test state. Factories do not write to a database.
 
 ```sh
 ghi test .
@@ -1158,26 +1177,22 @@ Ghi 0.2.13 adds the extended expression coverage. Exact field-read expressions s
 
 ### Linting and safe fixes
 
-[Ghi Quality](https://github.com/arm092/ghi-quality) is an independently versioned CLI for linting, safe fixes and canonical formatting. Download its executable from the [quality tool releases](https://github.com/arm092/ghi-quality/releases), and put Ghi v0.2.9+ on `PATH` or set `GHI_QUALITY_GHI` to the compiler's absolute path.
+Linting and safe fixes ship in the compiler. They use the same parser and formatter as `ghi analyze` and `ghi fmt`. No separate executable or dependency is needed.
 
 ```sh
-ghi-quality lint .
-ghi-quality fix --dry-run .
-ghi-quality format .
-ghi-quality format --check .
-ghi-quality run --dry-run .
-ghi-quality run .
+ghi lint --json .
+ghi fix --dry-run .
+ghi quality --diff .
 ```
 
-`run` combines analysis, safe fixes and formatting, then reports remaining findings. `--dry-run` previews the diff without writing. Initial rules cover conservative unused-name checks, directly unreachable statements, empty catch blocks, identical conditions/branches and naming. The initial lint fix replaces a provably unreferenced simple top-level function parameter name with `_`, retaining its argument slot; ambiguous declarations and other findings remain report-only. Formatting delegates to `ghi fmt`.
+`ghi lint` reports findings without writing. `ghi fix` applies safe edits and formatting. `ghi quality` applies the same edits, reports remaining findings and exits with status 1 if errors remain. Use `--dry-run` to preview without writing and `--diff` to include changes in the report. Both `lint` and `quality` support `--json`. Use `ghi check` for compiler type checking and `ghi test` to execute tests.
 
-Optional `quality.json` controls rule severity and exclusions. Warnings are reported without failing CI; configured errors return a nonzero exit status. Use `lint --json` for machine-readable results. Changes are staged before writing, checked against current file contents and applied atomically per file; a later file failure does not roll back earlier successful files. The tool uses syntax evidence, not resolved types or general control-flow analysis. See its README for exact rule limitations and exit codes.
+The fixer can replace an unused simple parameter name with `_` while preserving its argument slot. Ambiguous cases remain unchanged. The linter checks unused names, directly unreachable statements, empty catch blocks, duplicate conditions and branches, and naming conventions. These checks use syntax tokens. Edits are staged before writing and applied atomically per file.
 
-Development builds of Ghi Quality add opt-in checks for the
-[naming and file organization conventions](#naming-and-file-organization).
+Optional `quality.json` controls severity and exclusions. Warnings do not fail CI. The built-in commands support opt-in checks for the [naming and file organization conventions](#naming-and-file-organization).
 The six rules default to `off`; the existing `naming` rule still defaults to a
 warning. To enforce the conventions, use the following `quality.json` and run
-`ghi-quality lint .`. Disable the older rule to avoid duplicate naming reports:
+`ghi lint .`. Disable the older rule to avoid duplicate naming reports:
 
 ```json
 {
@@ -1202,8 +1217,7 @@ types, namespace functions next to a type, and standalone constants mixed with
 types or functions in production files. Test files are exempt from production
 organization and type-derived filename matching. These checks report findings
 without renaming symbols or moving files; they preserve exported namespace
-function names and external Go API spelling. They require the newer Quality
-implementation and are not recognized by older binaries.
+function names and external Go API spelling.
 
 ## GoLand support
 

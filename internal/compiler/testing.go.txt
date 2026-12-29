@@ -1,0 +1,127 @@
+package test
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"reflect"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+type T = testing.T
+type B = testing.B
+
+func Equal(t testing.TB, want, got any) {
+	t.Helper()
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("want %#v (%T), got %#v (%T)", want, want, got, got)
+	}
+}
+func NotEqual(t testing.TB, unexpected, got any) {
+	t.Helper()
+	if reflect.DeepEqual(unexpected, got) {
+		t.Errorf("unexpected value %#v", got)
+	}
+}
+func True(t testing.TB, value bool) {
+	t.Helper()
+	if !value {
+		t.Error("expected true")
+	}
+}
+func False(t testing.TB, value bool) {
+	t.Helper()
+	if value {
+		t.Error("expected false")
+	}
+}
+func Require(t testing.TB, ok bool, message string) {
+	t.Helper()
+	if !ok {
+		t.Fatal(message)
+	}
+}
+func Contains(t testing.TB, text, part string) {
+	t.Helper()
+	if !strings.Contains(text, part) {
+		t.Errorf("%q does not contain %q", text, part)
+	}
+}
+
+func Request(t testing.TB, handler http.Handler, method, target, body string, headers ...http.Header) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, target, strings.NewReader(body))
+	for _, group := range headers {
+		for key, values := range group {
+			for _, v := range values {
+				req.Header.Add(key, v)
+			}
+		}
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	return w
+}
+func Status(t testing.TB, response *httptest.ResponseRecorder, want int) {
+	t.Helper()
+	if response.Code != want {
+		t.Errorf("want HTTP %d, got %d: %s", want, response.Code, response.Body.String())
+	}
+}
+func JSONEqual(t testing.TB, want, got string) {
+	t.Helper()
+	decode := func(s string) any {
+		t.Helper()
+		var value any
+		d := json.NewDecoder(strings.NewReader(s))
+		d.UseNumber()
+		if err := d.Decode(&value); err != nil {
+			t.Fatalf("invalid JSON: %v", err)
+		}
+		if d.Decode(new(any)) != io.EOF {
+			t.Fatal("unexpected trailing JSON data")
+		}
+		return value
+	}
+	Equal(t, decode(want), decode(got))
+}
+func Fixture(t testing.TB, name string) string {
+	t.Helper()
+	root, err := os.OpenRoot(os.Getenv("GHI_TEST_FIXTURES"))
+	if err != nil {
+		t.Fatalf("fixture %q: %v", name, err)
+	}
+	defer root.Close()
+	data, err := root.ReadFile(name)
+	if err != nil {
+		t.Fatalf("fixture %q: %v", name, err)
+	}
+	return string(data)
+}
+func FixtureJSON[V any](t testing.TB, name string) V {
+	t.Helper()
+	var value V
+	if err := json.Unmarshal([]byte(Fixture(t, name)), &value); err != nil {
+		t.Fatalf("fixture %q: %v", name, err)
+	}
+	return value
+}
+
+type Factory[V any] struct {
+	sequence atomic.Int64
+	build    func(int) V
+}
+
+func NewFactory[V any](build func(int) V) *Factory[V] { return &Factory[V]{build: build} }
+func (f *Factory[V]) Make() V                         { return f.build(int(f.sequence.Add(1))) }
+func (f *Factory[V]) Many(n int) []V {
+	values := make([]V, n)
+	for i := range values {
+		values[i] = f.Make()
+	}
+	return values
+}

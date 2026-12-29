@@ -1,0 +1,35 @@
+namespace tests
+
+import ghi.test
+import http "go:net/http"
+import users as api
+
+class User {
+	public id int
+	constructor(id int) {
+		this.id = id
+	}
+}
+
+func TestUsers(t *test.T) {
+	users := test.NewFactory((id int) User => {
+		return new User(id)
+	})
+	test.Equal(t, 1, users.Make().id)
+	batch := users.Many(2)
+	test.Equal(t, 2, batch[0].id)
+	test.Equal(t, 3, batch[1].id)
+	payload := test.Fixture(t, "user.json")
+	user := test.FixtureJSON[map[string]string](t, "user.json")
+	test.Equal(t, "Ada", user["name"])
+	handler := api.router()
+	response := test.Request(t, handler, "POST", "/users", payload, http.Header{
+		"Content-Type":{
+			"application/json",
+		},
+	})
+	test.Status(t, response, 201)
+	test.Status(t, test.Request(t, handler, "GET", "/users", ""), 405)
+	test.Status(t, test.Request(t, handler, "POST", "/users", ""), 415)
+	test.JSONEqual(t, `{"name":"Ada"}`, response.Body.String())
+}

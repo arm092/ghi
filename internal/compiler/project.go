@@ -86,7 +86,7 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 		}
 		if d.IsDir() {
 			// Ghi application tests are isolated from production commands.
-			if (!testing || packageNamespace != "") && path == filepath.Join(scanRoot, "tests") {
+			if path == filepath.Join(scanRoot, "tests", "fixtures") || (!testing || packageNamespace != "") && path == filepath.Join(scanRoot, "tests") {
 				return filepath.SkipDir
 			}
 			if path != scanRoot && (strings.HasPrefix(d.Name(), ".") || d.Name() == "bin" || d.Name() == "vendor" || d.Name() == "node_modules") {

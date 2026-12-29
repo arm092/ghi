@@ -83,7 +83,9 @@ func snapshot(root string, includeTests bool) (string, error) {
 			switch filepath.Ext(path) {
 			case ".ghi", ".go", ".json", ".lock", ".sql", ".mod", ".sum":
 			default:
-				return nil
+				if !tests || !strings.HasPrefix(path, filepath.Join(base, "tests", "fixtures")+string(filepath.Separator)) {
+					return nil
+				}
 			}
 			data, err := os.ReadFile(path)
 			if err != nil {

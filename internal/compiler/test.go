@@ -104,7 +104,7 @@ func Test(ctx context.Context, options TestOptions) error {
 					kind = "B"
 				}
 				if !testingSignature(file, fn, kind) {
-					return fmt.Errorf("%s: %s must accept exactly one *testing.%s parameter and return nothing", prepared.program.Fset.Position(fn.Node.Pos()), name, kind)
+					return fmt.Errorf("%s: %s must accept exactly one *testing.%s parameter and return nothing (also available as *test.%s)", prepared.program.Fset.Position(fn.Node.Pos()), name, kind, kind)
 				}
 				names = append(names, name)
 			}
@@ -168,7 +168,7 @@ func Test(ctx context.Context, options TestOptions) error {
 	args = append(args, "./...")
 	cmd := exec.Command(prepared.goPath, args...)
 	cmd.Dir = prepared.workspace
-	cmd.Env = toolchain.Env()
+	cmd.Env = append(toolchain.Env(), "GHI_TEST_FIXTURES="+filepath.Join(prepared.program.Root, "tests", "fixtures"))
 	cmd.Stdout, cmd.Stderr = options.Log, options.Log
 	if err := proctree.Run(ctx, cmd); err != nil {
 		return fmt.Errorf("Ghi tests failed: %w", err)
@@ -216,7 +216,10 @@ func testingSignature(file *sourceFile, fn *functionDecl, kind string) bool {
 		if spec.Name != nil {
 			name = spec.Name.Name
 		}
-		if path == "testing" && alias.Name == name {
+		if path == generatedModule+"/ghi/test" && spec.Name == nil {
+			name = "test"
+		}
+		if (path == "testing" || path == generatedModule+"/ghi/test") && alias.Name == name {
 			return true
 		}
 	}

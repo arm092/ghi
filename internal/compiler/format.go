@@ -172,7 +172,7 @@ func FormatProject(ctx context.Context, dir string, check bool) ([]string, error
 			return walkErr
 		}
 		if d.IsDir() {
-			if path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "bin" || d.Name() == "vendor" || d.Name() == "node_modules") {
+			if path == filepath.Join(root, "tests", "fixtures") || path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "bin" || d.Name() == "vendor" || d.Name() == "node_modules") {
 				return filepath.SkipDir
 			}
 			return nil

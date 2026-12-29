@@ -74,6 +74,9 @@ func (p *program) resolveImports() error {
 }
 
 func (p *program) prepareGeneration(ctx context.Context, dir, goPath string) error {
+	if err := p.addTesting(); err != nil {
+		return err
+	}
 	if err := p.addRuntime(); err != nil {
 		return err
 	}
