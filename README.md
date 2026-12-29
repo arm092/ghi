@@ -6,9 +6,9 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.0.0](https://github.com/arm092/ghi/releases/tag/v1.0.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand v0.1.10](https://github.com/arm092/ghi-goland/releases/tag/v0.1.10).
+**Current release:** [Ghi v0.4.0](https://github.com/arm092/ghi/releases/tag/v0.4.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand v0.1.10](https://github.com/arm092/ghi-goland/releases/tag/v0.1.10).
 
-Ghi 1.0 defines the source and tool compatibility contract below. This README documents the implemented language; the [examples](examples) provide runnable projects.
+The planned Ghi 1.0 release defines the source and tool compatibility contract below. This README documents the implemented language; the [examples](examples) provide runnable projects.
 
 The language tools and GoLand plugin are released under the [MIT License](LICENSE).
 
@@ -38,7 +38,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.0.0).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v0.4.0).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.0.0/ghi_v1.0.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v0.4.0/ghi_v0.4.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -76,7 +76,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. Update with `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.0.0/ghi_v1.0.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v0.4.0/ghi_v0.4.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -1192,7 +1192,7 @@ Verified on Linux amd64 through Docker Desktop using the published Ghi v0.2.8 an
 
 ### Ghi 1.0
 
-Ghi 1.0 includes enums, nullable types, generic inheritance, closures, typed exceptions, ternary expressions, match, Go interoperability and backend concurrency. Structural interface conversions require public methods even through native `any` and type switches. Defers inside exception blocks run at the enclosing function exit; callbacks scheduled by Go libraries preserve the concrete exception type, code and source trace.
+This release includes enums, nullable types, generic inheritance, closures, typed exceptions, ternary expressions, match, Go interoperability and backend concurrency. Structural interface conversions require public methods even through native `any` and type switches. Defers inside exception blocks run at the enclosing function exit; callbacks scheduled by Go libraries preserve the concrete exception type, code and source trace.
 
 ### Compiler fixes in v0.2.5
 
