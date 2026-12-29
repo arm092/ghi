@@ -1,0 +1,13 @@
+namespace main
+
+public class UserRepository extends Repository[User] {
+	public func findByEmail(email string) ?User {
+		for _, user := range this.items {
+			if user.email == email {
+				return user
+			}
+		}
+
+		return nil
+	}
+}

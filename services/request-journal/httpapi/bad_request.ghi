@@ -1,0 +1,7 @@
+namespace httpapi
+
+public class BadRequest extends Exception {
+	constructor() {
+		parent("expected a single JSON object with known fields", 400)
+	}
+}

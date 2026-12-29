@@ -1,6 +1,9 @@
 package compiler
 
-import "strings"
+import (
+	"go/ast"
+	"strings"
+)
 
 // Debug metadata uses exact compiler symbols; names containing underscores must
 // never be reconstructed by splitting a generated identifier.
@@ -18,6 +21,27 @@ type debugFunction struct {
 
 func (p *program) debugMetadata() debugMetadata {
 	m := debugMetadata{1, map[string]string{}, map[string]string{}, map[string]debugFunction{}}
+	for _, ns := range p.Ordered {
+		prefix := namespacePath(ns)
+		if ns.Name == "main" {
+			prefix = "main"
+		}
+		for _, file := range ns.Files {
+			for _, decl := range file.Unit.orderedDeclarations() {
+				name := ns.Name + "." + decl.Name
+				switch decl.Kind {
+				case "func":
+					if decl.Name != "init" && !ast.IsExported(decl.Name) {
+						m.Functions[prefix+"."+namespaceExportName(decl.Name)] = debugFunction{name, true}
+					}
+				case "var":
+					if decl.Name != "_" && !ast.IsExported(decl.Name) {
+						m.Functions[prefix+"."+namespaceRefPrefix+decl.Name] = debugFunction{name, true}
+					}
+				}
+			}
+		}
+	}
 	for _, c := range p.classes() {
 		prefix := generatedModule + "/" + strings.ReplaceAll(c.Namespace.Name, ".", "/")
 		if c.Namespace.Name == "main" {

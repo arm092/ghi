@@ -2,7 +2,7 @@ namespace application.users
 import domain.user
 import context "go:context"
 import uuid "go:github.com/google/uuid"
-class Service {
+public class Service {
 	private repository user.Repository
 	constructor(repository user.Repository) {
 		this.repository = repository

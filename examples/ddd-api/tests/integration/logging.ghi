@@ -10,7 +10,7 @@ import testing "go:testing"
 import infrastructure.sqlite
 import presentation.httpapi
 
-func TestStructuredRequestLog(t *testing.T) {
+public func TestStructuredRequestLog(t *testing.T) {
 	repository := new sqlite.Repository(filepath.Join(t.TempDir(), "logging.db"))
 	defer repository.Close()
 	var output bytes.Buffer

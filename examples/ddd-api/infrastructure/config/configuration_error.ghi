@@ -1,0 +1,7 @@
+namespace infrastructure.config
+
+public class ConfigurationError extends Exception {
+	constructor(message string) {
+		parent(message, 3002)
+	}
+}

@@ -1,0 +1,7 @@
+namespace domain
+
+public type Session struct {
+	Token string `json:"token"`
+	ExpiresAt string `json:"expires_at"`
+	User User `json:"user"`
+}

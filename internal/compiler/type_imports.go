@@ -162,6 +162,10 @@ func (p *program) bindTypeImports() error {
 				if !namespaceHasType(target, selected.Name) {
 					return fail("unknown type " + selected.Namespace + "." + selected.Name)
 				}
+				if !target.publicDeclaration(selected.Name) {
+					err := fail("type " + selected.Namespace + "." + selected.Name + " is private to its namespace")
+					return sourceDiagnostic{err.Error(), err}
+				}
 				alias := aliases[selected.Namespace]
 				if alias == "" {
 					alias = fmt.Sprintf("ghi_type_import_%d", len(added))
@@ -244,6 +248,26 @@ func qualifySelectedTypes(root ast.Node, bindings map[string]string, shadowed, u
 		return root
 	}
 	ignored := map[*ast.Ident]bool{}
+	valueKeys := map[*ast.Ident]bool{}
+	ast.Inspect(root, func(node ast.Node) bool {
+		if lit, ok := node.(*ast.CompositeLit); ok {
+			value := false
+			switch lit.Type.(type) {
+			case *ast.MapType, *ast.ArrayType:
+				value = true
+			}
+			if value {
+				for _, element := range lit.Elts {
+					if pair, ok := element.(*ast.KeyValueExpr); ok {
+						if key, ok := pair.Key.(*ast.Ident); ok {
+							valueKeys[key] = true
+						}
+					}
+				}
+			}
+		}
+		return true
+	})
 	ast.Inspect(root, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.SelectorExpr:
@@ -253,7 +277,7 @@ func qualifySelectedTypes(root ast.Node, bindings map[string]string, shadowed, u
 				ignored[name] = true
 			}
 		case *ast.KeyValueExpr:
-			if key, ok := node.Key.(*ast.Ident); ok {
+			if key, ok := node.Key.(*ast.Ident); ok && !valueKeys[key] {
 				ignored[key] = true
 			}
 		case *ast.LabeledStmt:

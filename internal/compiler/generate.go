@@ -80,6 +80,9 @@ func (p *program) prepareGeneration(ctx context.Context, dir, goPath string) err
 	if err := p.bindTypeImports(); err != nil {
 		return err
 	}
+	if err := p.bindNamespaceAccess(); err != nil {
+		return err
+	}
 	if err := p.bindEnums(); err != nil {
 		return err
 	}

@@ -1,10 +1,10 @@
-namespace journal.config
+namespace config
 
 import arm092.config.Env
 import strings "go:strings"
 import time "go:time"
 
-type Settings struct {
+public type Settings struct {
 	Address string
 	Database string
 	Driver string
@@ -21,7 +21,7 @@ func nonempty(name string, value string) string {
 	return value
 }
 
-func Load() Settings {
+public func Load() Settings {
 	env := new Env()
 	settings := Settings{
 		Address: nonempty("JOURNAL_ADDR", env.String("JOURNAL_ADDR", "127.0.0.1:8080")),

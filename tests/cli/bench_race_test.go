@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,14 +16,14 @@ func benchmarkProject(t *testing.T, source string) string {
 	t.Helper()
 	dir := t.TempDir()
 	for name, value := range map[string]string{
-		"app/value.ghi":   "namespace app\nfunc Value() int {return 7}\n",
+		"app/value.ghi":   "namespace app\npublic func Value() int {return 7}\n",
 		"tests/bench.ghi": source,
 	} {
 		path := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(value), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(value), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -34,9 +35,9 @@ func TestNativeBenchmarks(t *testing.T) {
 import app
 import check "go:testing"
 var sink int
-func TestExcluded(t *check.T) {t.Fatal("test filter ignored")}
-func BenchmarkValue(b *check.B) {for i:=0;i<b.N;i++ {sink=app.Value()}}
-func BenchmarkExcluded(b *check.B) {b.Fatal("benchmark filter ignored")}
+public func TestExcluded(t *check.T) {t.Fatal("test filter ignored")}
+public func BenchmarkValue(b *check.B) {for i:=0;i<b.N;i++ {sink=app.Value()}}
+public func BenchmarkExcluded(b *check.B) {b.Fatal("benchmark filter ignored")}
 `)
 	var out bytes.Buffer
 	profile := filepath.Join(dir, "coverage.out")
@@ -55,7 +56,7 @@ func BenchmarkExcluded(b *check.B) {b.Fatal("benchmark filter ignored")}
 	dir = benchmarkProject(t, `namespace tests
 import testing "go:testing"
 var sink int
-func BenchmarkOnly(b *testing.B) {for b.Loop() {sink++}}
+public func BenchmarkOnly(b *testing.B) {for b.Loop() {sink++}}
 `)
 	out.Reset()
 	if err := compiler.Test(context.Background(), compiler.TestOptions{Dir: dir, Bench: ".", BenchTime: "1x", Log: &out}); err != nil {
@@ -82,19 +83,19 @@ func TestRaceExecution(t *testing.T) {
 import app
 import sync "go:sync"
 import testing "go:testing"
-func TestSafe(t *testing.T) {
+public func TestSafe(t *testing.T) {
  var wg sync.WaitGroup
  for i:=0;i<4;i++ {wg.Add(1); go func(){defer wg.Done();for j:=0;j<100;j++ {if app.Value()!=7 {t.Error("wrong")}}}()}
  wg.Wait()
 }
-func TestRace(t *testing.T) {
+public func TestRace(t *testing.T) {
  var wg sync.WaitGroup
  value:=0
  for i:=0;i<4;i++ {wg.Add(1);go func(){defer wg.Done();for j:=0;j<10000;j++ {value++}}()}
  wg.Wait()
  t.Log(value)
 }
-func TestBlock(t *testing.T) {select {}}
+public func TestBlock(t *testing.T) {select {}}
 `)
 	var out bytes.Buffer
 	profile := filepath.Join(dir, "coverage.out")

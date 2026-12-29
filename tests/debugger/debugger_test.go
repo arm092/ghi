@@ -23,7 +23,7 @@ func TestDelveGhiSourcesObjectsAndExceptions(t *testing.T) {
 	}
 	dir := t.TempDir()
 	source := `namespace main
-class Counter {
+public class Counter {
  public value int
  constructor(value int) { this.value = value }
  public func add(amount int) int {

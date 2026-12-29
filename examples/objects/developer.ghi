@@ -1,0 +1,14 @@
+namespace main
+
+public class Developer extends Person implements Described {
+	public experience int
+
+	constructor(name string, experience int = 1) {
+		parent(name)
+		this.experience = experience
+	}
+
+	public override func describe() string {
+		return parent.describe() + " from Ghi"
+	}
+}

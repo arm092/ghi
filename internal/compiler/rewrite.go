@@ -207,7 +207,7 @@ func (p *program) rewrite(info *types.Info) (bool, error) {
 								return bridge
 							}
 						}
-						if fn := p.functionNamed(baseText, file, ns); fn != nil && fillDefaults(n, fn, 0) {
+						if fn := p.functionNamed(baseText, file, ns); fn != nil && fillDefaults(n, fn, 0, p.functionDefaultTransform(fn, typeArguments, file, ns)) {
 							changed = true
 						}
 						for _, c := range p.classes() {

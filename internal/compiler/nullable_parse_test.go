@@ -10,7 +10,7 @@ func TestNullableTypeSyntax(t *testing.T) {
 	source := `namespace main
 import app.models
 // ?User is a nullable reference; User? is the old spelling.
-class Box {
+public class Box {
  public owner ?models.User
  constructor(owner ?models.User = nil) { this.owner = owner }
  public func get() ?models.User { return this.owner }

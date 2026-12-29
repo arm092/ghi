@@ -7,6 +7,7 @@ import (
 	"debug/macho"
 	"debug/pe"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -19,7 +20,7 @@ import (
 // still have executable DWARF statement rows at their original Ghi lines.
 func TestDebugClassStatementLocations(t *testing.T) {
 	source := `namespace main
-class Counter {
+public class Counter {
  public value int
  public func add(amount int) int {
   this.value += amount
@@ -77,7 +78,7 @@ func main() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	statements := map[int]bool{}
+	statements := map[string]bool{}
 	reader := data.Reader()
 	for {
 		entry, readErr := reader.Next()
@@ -106,14 +107,18 @@ func main() {
 			if readErr != nil {
 				t.Fatal(readErr)
 			}
-			if line.IsStmt && !line.EndSequence && line.File != nil && filepath.Base(line.File.Name) == "main.ghi" {
-				statements[line.Line] = true
+			if line.IsStmt && !line.EndSequence && line.File != nil && (filepath.Base(line.File.Name) == "counter.ghi" || filepath.Base(line.File.Name) == "main.ghi") {
+				statements[fmt.Sprintf("%s:%d", filepath.Base(line.File.Name), line.Line)] = true
 			}
 		}
 	}
 	for index, line := range strings.Split(source, "\n") {
 		if strings.Contains(line, "this.value") || strings.Contains(line, "answer :=") || strings.Contains(line, "println(answer)") {
-			if !statements[index+1] {
+			filename := "main.ghi"
+			if strings.Contains(line, "this.value") {
+				filename = "counter.ghi"
+			}
+			if !statements[fmt.Sprintf("%s:%d", filename, index+1)] {
 				t.Errorf("missing executable Ghi source line %d: %s", index+1, line)
 			}
 		}
@@ -122,11 +127,11 @@ func main() {
 
 func TestDebugMetadataPreservesUnderscoresAndInheritedFields(t *testing.T) {
 	dir := project(t, map[string]string{"main.ghi": `namespace main
-class Base_Class {
+public class Base_Class {
  public field_name int
  public func method_name() int { return this.field_name }
 }
-class Child_Class extends Base_Class {}
+public class Child_Class extends Base_Class {}
 func main() { println(new Child_Class().method_name()) }
 `})
 	prepared, err := prepareProject(context.Background(), Options{Dir: dir})

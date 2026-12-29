@@ -1,12 +1,12 @@
-namespace journal.storage
+namespace storage
 
 import context "go:context"
 import sql "go:database/sql"
 import errors "go:errors"
 import time "go:time"
-import journal.domain
+import domain
 
-class AuthRepository {
+public class AuthRepository {
 	private db * sql.DB
 
 	constructor(db *sql.DB) {

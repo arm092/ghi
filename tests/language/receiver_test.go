@@ -3,6 +3,7 @@ package language_test
 import (
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,7 +15,7 @@ import (
 // captured/rebound receivers, generic fields and inherited virtual calls.
 func TestGenericFieldCompoundAssignment(t *testing.T) {
 	runMatchSource(t, `namespace main
-class Counter[value ~int] {
+public class Counter[value ~int] {
  public value value
  constructor(initial value) { this.value = initial }
  public func change(n value) value { this.value += n; this.value++; this.value -= 2; this.value *= 3; this.value--; return this.value }
@@ -32,7 +33,7 @@ func main() {
 
 func TestReceiverSpecializationSemantics(t *testing.T) {
 	runMatchSource(t, `namespace main
-class Cell[T any] {
+public class Cell[T any] {
  public value T
  constructor(value T) { this.value = value }
  public func alias(other Cell[T]) T {
@@ -52,15 +53,15 @@ class Cell[T any] {
   return this.value
  }
 }
-class Base {
+public class Base {
  public func value() int { return 1 }
  public func read() int { return this.value() }
  public func alias(other Base) int { copy := this; copy = other; return copy.value() }
  public func rebound(other Base) int { this = other; return this.value() }
  public func later() func() int { return () int => { return this.value() } }
 }
-class Grandchild extends Child { public override func value() int { return 3 } }
-class Child extends Base {
+public class Grandchild extends Child { public override func value() int { return 3 } }
+public class Child extends Base {
  public override func value() int { return 2 }
  public func viaParent() int { return parent.read() }
 }
@@ -91,7 +92,7 @@ func testInheritedFrames(t *testing.T, namespace string, debug bool) {
 	dir := t.TempDir()
 	base := `namespace main
 import text "go:strings"
-class Base {
+public class Base {
  public func label() string { return text.ToUpper("base") }
  public func fail() { throw new Exception("failure") }
  public func closure() { f := () => { throw new Exception("closure") }; f() }
@@ -100,7 +101,7 @@ class Base {
 	source := `namespace main
 import text "go:strconv"
 import strings "go:strings"
-class Child extends Base {}
+public class Child extends Base {}
 func main() {
  c := new Child()
  println(c.label(), text.Itoa(7))
@@ -125,7 +126,7 @@ func main() {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
+		if err := fixture.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -149,7 +150,7 @@ func TestCrossNamespaceReceiverSemantics(t *testing.T) {
 		"base/base.ghi": `namespace base
 import text "go:strings"
 var hidden = 7
-class Base {
+public class Base {
  private count int
  public func value() int { return 1 }
  public func read() int { this.count++; return this.value() + this.count }
@@ -165,7 +166,7 @@ class Base {
 `,
 		"child/child.ghi": `namespace child
 import base.Base
-class Child extends Base {
+public class Child extends Base {
  public override func value() int { return 2 }
  public func viaParent() int { return parent.value() }
 }
@@ -174,7 +175,7 @@ class Child extends Base {
 import base.Base
 import child.Child
 func len(value string) int { return 99 }
-class Grandchild extends Child { public override func value() int { return 3 } }
+public class Grandchild extends Child { public override func value() int { return 3 } }
 func main() {
  c := new Grandchild()
  println(c.read(), c.read(), c.viaParent(), c.alias(new Base()), c.rebound(new Base()), c.later()())
@@ -187,7 +188,7 @@ func main() {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -208,7 +209,7 @@ func TestGenericInheritedSpecialization(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"base/repository.ghi": `namespace base
-class Repository[T any] {
+public class Repository[T any] {
  protected value T
  constructor(value T) { this.value = value }
  public func get() T { return this.value }
@@ -224,14 +225,14 @@ class Repository[T any] {
 		"main.ghi": `namespace main
 import base.Repository
 import strings "go:strings"
-class Item { public id int; constructor(id int) { this.id = id } }
-class Generic[U any] extends Repository[U] { constructor(value U) { parent(value) } }
-class Items extends Generic[Item] { constructor(value Item) { parent(value) } }
-class Integers extends Generic[int] {
+public class Item { public id int; constructor(id int) { this.id = id } }
+public class Generic[U any] extends Repository[U] { constructor(value U) { parent(value) } }
+public class Items extends Generic[Item] { constructor(value Item) { parent(value) } }
+public class Integers extends Generic[int] {
  constructor(value int) { parent(value) }
  public override func get() int { return parent.get() + 1 }
 }
-class Nested[V any] extends Repository[[]V] { constructor(value []V) { parent(value) } }
+public class Nested[V any] extends Repository[[]V] { constructor(value []V) { parent(value) } }
 func main() {
  a := new Integers(4)
  println(a.get(), a.read(), a.shadow(8,9), a.values()[0], a.alias(new Repository[int](2)), a.rebound(new Repository[int](3)), a.later()())
@@ -250,7 +251,7 @@ func main() {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}

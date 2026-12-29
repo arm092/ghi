@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/watch"
+	"ghi/tests/fixture"
 	"io"
 	"net/http"
 	"os"
@@ -43,13 +44,13 @@ func main() {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	nested := filepath.Join(dir, "app/tests/value.ghi")
 	nestedSource := `namespace app.tests
-func Value() string { return "one:" }
+public func Value() string { return "one:" }
 `
 	write(nested, nestedSource)
 	write(sourcePath, source)
@@ -148,13 +149,13 @@ func TestWatchTestsLifecycle(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	write("main.ghi", "namespace main\nfunc main() {}\n")
-	write("app/value.ghi", "namespace app\nfunc Value() int {return 1}\n")
-	source := "namespace tests.unit\nimport app\nimport testing \"go:testing\"\nfunc TestValue(t *testing.T) {if app.Value() != 1 {t.Fatal(\"wrong value\")}}\nfunc TestExcluded(t *testing.T) {t.Fatal(\"filter ignored\")}\nfunc BenchmarkValue(b *testing.B) {for i:=0;i<b.N;i++ {app.Value()}}\n"
+	write("app/value.ghi", "namespace app\npublic func Value() int {return 1}\n")
+	source := "namespace tests.unit\nimport app\nimport testing \"go:testing\"\npublic func TestValue(t *testing.T) {if app.Value() != 1 {t.Fatal(\"wrong value\")}}\npublic func TestExcluded(t *testing.T) {t.Fatal(\"filter ignored\")}\npublic func BenchmarkValue(b *testing.B) {for i:=0;i<b.N;i++ {app.Value()}}\n"
 	write("tests/unit/value.ghi", source)
 	ctx, cancel := context.WithCancel(context.Background())
 	var log watchLog
@@ -187,7 +188,7 @@ func TestWatchTestsLifecycle(t *testing.T) {
 	wait("allocs/op", 2)
 	write("tests/unit/value.ghi", strings.Replace(source, "!= 1", "!= 2", 1))
 	wait("[test-watch] failed", 1)
-	write("app/value.ghi", "namespace app\nfunc Value() int {return 2}\n")
+	write("app/value.ghi", "namespace app\npublic func Value() int {return 2}\n")
 	wait("[test-watch] passed", 2)
 	write("tests/unit/value.ghi", "namespace tests.unit\ninvalid syntax\n")
 	wait("[test-watch] failed", 2)
@@ -198,7 +199,7 @@ func TestWatchTestsLifecycle(t *testing.T) {
 func TestWatchTestsRejectsInvalidOptions(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "source.ghi")
-	if err := os.WriteFile(file, []byte("namespace main"), 0600); err != nil {
+	if err := fixture.WriteFile(file, []byte("namespace main"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	for _, options := range []watch.TestOptions{{Dir: dir, Filter: "["}, {Dir: dir, Timeout: -1}, {Dir: file}, {Dir: dir, CoverProfile: file}, {Dir: dir, Bench: "["}, {Dir: dir, Bench: ".", BenchTime: "0x"}, {Dir: dir, Bench: ".", BenchTime: "-1s"}, {Dir: dir, BenchMem: true}, {Dir: dir, Count: -1}} {

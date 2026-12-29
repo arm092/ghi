@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"ghi/tests/fixture"
 	"github.com/arm092/mojave/pkg/mojave"
 	"net/http"
 	"net/http/httptest"
@@ -60,7 +61,7 @@ func Message(name string)(string,error){return "external "+name,nil}
 func TestInvalidDependencyManifestDoesNotReplaceExecutable(t *testing.T) {
 	root := project(t, map[string]string{"main.ghi": "namespace main\nfunc main(){}", "go.mod": "this is not a module manifest\n"})
 	output := filepath.Join(root, "existing.bin")
-	if err := os.WriteFile(output, []byte("previous executable"), 0644); err != nil {
+	if err := fixture.WriteFile(output, []byte("previous executable"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	_, err := Build(context.Background(), Options{Dir: root, Output: output})
@@ -146,7 +147,7 @@ func TestDependencyDownloadVerifiesProjectChecksum(t *testing.T) {
 	if err != nil || !bytes.Equal(locked, after) {
 		t.Fatal("build changed Mojave lock")
 	}
-	if err := os.WriteFile(filepath.Join(managedRoot, "go.mod"), []byte("module conflicting\n"), 0644); err != nil {
+	if err := fixture.WriteFile(filepath.Join(managedRoot, "go.mod"), []byte("module conflicting\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Build(context.Background(), Options{Dir: managedRoot}); err == nil || !strings.Contains(err.Error(), "remove the legacy go.mod") {
@@ -155,7 +156,7 @@ func TestDependencyDownloadVerifiesProjectChecksum(t *testing.T) {
 	// A fresh cache forces the second build to verify the downloaded archive.
 	t.Setenv("GOMODCACHE", t.TempDir())
 	sums := "example.test/library v1.0.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n"
-	if err := os.WriteFile(filepath.Join(root, "go.sum"), []byte(sums), 0644); err != nil {
+	if err := fixture.WriteFile(filepath.Join(root, "go.sum"), []byte(sums), 0644); err != nil {
 		t.Fatal(err)
 	}
 	_, err = Build(context.Background(), Options{Dir: root})

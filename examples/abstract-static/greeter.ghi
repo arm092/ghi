@@ -1,0 +1,11 @@
+namespace main
+
+public abstract class Greeter {
+	protected name string
+
+	constructor(name string) {
+		this.name = name
+	}
+
+	public abstract func greet() string
+}

@@ -150,7 +150,7 @@ func invoke(read func(io.Reader, []byte) (int, error), name string) {
  } catch err GoError { println(name, "caught", errors.Is(err.cause, io.EOF)) }
 }
 
-class Reader {
+public class Reader {
  public read func(io.Reader, []byte) (int, error)
  constructor(read func(io.Reader, []byte) (int, error)) { this.read = read }
 }
@@ -233,7 +233,7 @@ func protected() (int, error) {
  try { return 5, io.EOF } finally { println("finally") }
 }
 func later() func() error { return func() error { return io.EOF } }
-class Operation {
+public class Operation {
  public cause error
  constructor() { this.cause = io.EOF }
  public func value(fail bool) (int, error) {
@@ -241,7 +241,7 @@ class Operation {
   return 8, nil
  }
 }
-class Inherited extends Operation { constructor() { parent() } }
+public class Inherited extends Operation { constructor() { parent() } }
 func main() {
  println(result(7, false), result("x", false))
  selected := match true { true => io.EOF, default => nil, }
@@ -280,7 +280,7 @@ func fail() error { println("deferred fail"); return io.EOF }
 func errorData() (error, error) { println("deferred error data"); return io.EOF, nil }
 func argument() int { trace += "arg "; return 2 }
 func variadic(values ...int) error { println("variadic", values[0]); return nil }
-class Operation {
+public class Operation {
  public value int
  constructor(value int) { this.value = value }
  public func cleanup(value int) error { println("method", this.value, value); return nil }

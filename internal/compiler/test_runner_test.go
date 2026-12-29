@@ -11,14 +11,14 @@ import (
 
 func TestGhiRunnerSeparateSuites(t *testing.T) {
 	dir := project(t, map[string]string{
-		"calc/calc.ghi":            "namespace app.calc\nfunc Add(a int,b int) int{return a+b}",
-		"tests/support/helper.ghi": "namespace tests.support\nfunc Expected() int{return 5}",
+		"app/calc/calc.ghi":        "namespace app.calc\npublic func Add(a int,b int) int{return a+b}",
+		"tests/support/helper.ghi": "namespace tests.support\npublic func Expected() int{return 5}",
 		"tests/unit/calc.ghi": `namespace tests.unit
 import testing "go:testing"
 import app.calc
 import tests.support
-func TestAdd(t *testing.T){if calc.Add(2,3)!=support.Expected(){t.Fatal("wrong sum")}}
-func TestFailure(t *testing.T){t.Fatal("deliberate failure")}
+public func TestAdd(t *testing.T){if calc.Add(2,3)!=support.Expected(){t.Fatal("wrong sum")}}
+public func TestFailure(t *testing.T){t.Fatal("deliberate failure")}
 `,
 	})
 	var out bytes.Buffer

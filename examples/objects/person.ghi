@@ -1,0 +1,17 @@
+namespace main
+
+public class Person {
+	protected name string
+
+	constructor(name string = "Guest") {
+		this.name = name
+	}
+
+	public func describe() string {
+		return this.name
+	}
+
+	public func greet() string {
+		return "Hello, " + this.describe()
+	}
+}

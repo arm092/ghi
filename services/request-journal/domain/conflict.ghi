@@ -1,0 +1,7 @@
+namespace domain
+
+public class Conflict extends Exception {
+	constructor() {
+		parent("email is already registered", 409)
+	}
+}

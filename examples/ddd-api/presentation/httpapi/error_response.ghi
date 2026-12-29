@@ -1,0 +1,5 @@
+namespace presentation.httpapi
+
+public type ErrorResponse struct {
+	Error ErrorDetail `json:"error"`
+}

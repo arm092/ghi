@@ -1,0 +1,7 @@
+namespace domain.user
+
+public class NotFoundError extends Exception {
+	constructor(id string) {
+		parent("user " + id + " was not found", 2002)
+	}
+}

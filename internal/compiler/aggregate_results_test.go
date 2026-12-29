@@ -16,8 +16,8 @@ func TestAggregateZeroResultsRequireChecks(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": `namespace main
-class User {public func name()string{return "user"}}
-type Record struct {user User}
+public class User {public func name()string{return "user"}}
+public type Record struct {user User}
 func main(){` + body + `}`})})
 			if err == nil {
 				t.Fatal("unchecked absent aggregate accepted")
@@ -29,8 +29,8 @@ func main(){` + body + `}`})})
 func TestAggregateZeroResultsChecked(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public func name()string{return "user"}}
-type Record struct {user User}
+public class User {public func name()string{return "user"}}
+public type Record struct {user User}
 func consume(value Record){fmt.Println(value.user.name())}
 func main(){
  values:=map[string]Record{"present":{user:new User()}}

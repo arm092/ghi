@@ -1,0 +1,96 @@
+namespace application
+
+import context "go:context"
+import rand "go:crypto/rand"
+
+import base64 "go:encoding/base64"
+
+import time "go:time"
+
+import domain
+import storage.AuthRepository
+
+public class AuthService {
+	private repository AuthRepository
+	private ttl time.Duration
+	private dummyHash string
+	private slots chan struct{}
+
+	constructor(repository AuthRepository, ttl time.Duration = 24 *time.Hour) {
+		if ttl < time.Minute || ttl > 7 * 24 * time.Hour {
+			throw new Exception("invalid session lifetime")
+		}
+		this.repository = repository
+		this.ttl = ttl
+		this.dummyHash = passwordHash("dummy-password-not-an-account")
+		this.slots = make(chan struct{}, 4)
+	}
+
+	private func acquire() {
+		select {
+			case this.slots <- struct{}{}:
+			default:
+				throw new domain.TooManyRequests()
+		}
+	}
+
+	private func freshSession() domain.Session {
+		random := make([]byte, 32)
+		rand.Read(random)
+
+		return domain.Session{
+			Token: base64.RawURLEncoding.EncodeToString(random),
+			ExpiresAt: time.Now().Add(this.ttl).UTC().Format(time.RFC3339),
+		}
+	}
+
+	public func Register(ctx context.Context, address string, password string) domain.Session {
+		address = email(address)
+		validatePassword(password)
+		this.acquire()
+		defer func() {
+			<-this.slots
+		}()
+		session := this.freshSession()
+		expires := time.Parse(time.RFC3339, session.ExpiresAt).Unix()
+		session.User = this.repository.Register(ctx, address, passwordHash(password), tokenHash(session.Token), expires)
+
+		return session
+	}
+
+	public func Login(ctx context.Context, address string, password string) domain.Session {
+		address = email(address)
+		if len(password) > 1024 {
+			throw new domain.Unauthorized()
+		}
+		this.acquire()
+		defer func() {
+			<-this.slots
+		}()
+		user, hash, found := this.repository.Credentials(ctx, address)
+		if !found {
+			hash = this.dummyHash
+		}
+		matches := passwordMatches(password, hash)
+		if !matches || !found {
+			throw new domain.Unauthorized()
+		}
+		session := this.freshSession()
+		session.User = user
+		this.repository.StoreSession(ctx, user.ID, tokenHash(session.Token), time.Parse(time.RFC3339, session.ExpiresAt).Unix())
+
+		return session
+	}
+
+	public func Authenticate(ctx context.Context, token string) domain.User {
+		if len(token) != 43 {
+			throw new domain.Unauthorized()
+		}
+
+		return this.repository.SessionUser(ctx, tokenHash(token))
+	}
+
+	public func Logout(ctx context.Context, token string) {
+		this.repository.Revoke(ctx, tokenHash(token))
+	}
+}

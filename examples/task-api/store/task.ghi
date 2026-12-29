@@ -1,0 +1,6 @@
+namespace app.store
+
+public type Task struct {
+	ID int64
+	Title string
+}

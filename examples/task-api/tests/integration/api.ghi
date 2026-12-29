@@ -10,7 +10,7 @@ import strings "go:strings"
 
 import testing "go:testing"
 
-func TestHTTPAndPersistence(t *testing.T) {
+public func TestHTTPAndPersistence(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.db")
 	database := new store.Store(path)
 	defer database.Close()
@@ -50,7 +50,7 @@ func TestHTTPAndPersistence(t *testing.T) {
 	}
 }
 
-func TestValidationAndSafeSQL(t *testing.T) {
+public func TestValidationAndSafeSQL(t *testing.T) {
 	database := new store.Store(filepath.Join(t.TempDir(), "validation.db"))
 	defer database.Close()
 	handler := new httpapi.Handler(new service.Service(database))

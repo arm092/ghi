@@ -8,9 +8,9 @@ import (
 func TestNullableAssignmentsArgumentsAndResults(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {}
-class Admin extends User {}
-class Holder {
+public class User {}
+public class Admin extends User {}
+public class Holder {
  public user ?User
  constructor(user ?User = nil) { this.user = user }
 }
@@ -33,7 +33,7 @@ func main() {
 func TestNullableCheckedMemberAccess(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {
+public class User {
  public name string
  constructor(name string) { this.name = name }
  public func label() string { return this.name }
@@ -77,7 +77,7 @@ func TestNullableUnsafeMemberAccessRejected(t *testing.T) {
 		"switch default":     `var u ?User;switch {case u!=nil:default:println(u.name)}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User { public name string }\nfunc main(){" + body + "}"})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User { public name string }\nfunc main(){" + body + "}"})})
 			if err == nil {
 				t.Fatal("unsafe nullable access accepted")
 			}
@@ -116,7 +116,7 @@ func TestNonnullableNilRejected(t *testing.T) {
 		"unchecked dereference":        `func main(){var user ?User;value:=*user;_=value}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {}\n" + source})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {}\n" + source})})
 			if err == nil {
 				t.Fatal("nil admitted to a nonnullable class")
 			}
@@ -127,7 +127,7 @@ func TestNonnullableNilRejected(t *testing.T) {
 func TestNamedResultsAcrossSwitchAndFinally(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
+public class User {public name string;constructor(name string){this.name=name}}
 func choose(n int)(user User){
  switch n {
  case 0: user=new User("zero")
@@ -150,7 +150,7 @@ func main(){fmt.Println(choose(0).name,choose(1).name,choose(2).name,falling(0).
 func TestNullableSwitchNarrowing(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
+public class User {public name string;constructor(name string){this.name=name}}
 func name(user ?User) string {
  switch {case user==nil:return "missing";default:return user.name}
 }
@@ -167,8 +167,8 @@ func main(){fmt.Println(name(new User("Ada")),name(nil),checked(new User("Arman"
 func TestRequiredFieldsInitializedOnEveryPath(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User { public name string;constructor(name string){this.name=name} }
-class Holder {
+public class User { public name string;constructor(name string){this.name=name} }
+public class Holder {
  public user User
  constructor(flag bool){if flag {this.user=new User("yes")}else{this.user=new User("no")}}
 }
@@ -187,7 +187,7 @@ func main(){fmt.Println(new Holder(true).user.name,new Holder(false).user.name)}
 		"receiver escape":      `func escape(value any){};class Holder {public user User;constructor(){escape(this);this.user=new User()}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {}\n" + body + "\nfunc main(){}"})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {}\n" + body + "\nfunc main(){}"})})
 			if err == nil {
 				t.Fatal("incomplete object construction accepted")
 			}

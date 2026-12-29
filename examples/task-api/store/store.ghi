@@ -4,12 +4,7 @@ import arm092.migrations.Migrator
 import sql "go:database/sql"
 import _ "go:modernc.org/sqlite"
 
-type Task struct {
-	ID int64
-	Title string
-}
-
-class Store {
+public class Store {
 	private db * sql.DB
 	constructor(path string, migrations string = "") {
 		this.db = sql.Open("sqlite", path)

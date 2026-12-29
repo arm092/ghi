@@ -68,7 +68,7 @@ func requireError(t *testing.T, response *http.Response, code int, typeName stri
 	}
 }
 
-func TestHTTPCRUDAndReopenedPersistence(t *testing.T) {
+public func TestHTTPCRUDAndReopenedPersistence(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.db")
 	repository := new sqlite.Repository(path)
 	defer repository.Close()
@@ -123,7 +123,7 @@ func TestHTTPCRUDAndReopenedPersistence(t *testing.T) {
 	}
 }
 
-func TestValidationRequestLimitsAndSQLBinding(t *testing.T) {
+public func TestValidationRequestLimitsAndSQLBinding(t *testing.T) {
 	repository := new sqlite.Repository(filepath.Join(t.TempDir(), "validation.db"))
 	defer repository.Close()
 	router := routerFor(repository)
@@ -217,7 +217,7 @@ func TestValidationRequestLimitsAndSQLBinding(t *testing.T) {
 	}
 }
 
-func TestRepositoryMissingRowsAndCancellation(t *testing.T) {
+public func TestRepositoryMissingRowsAndCancellation(t *testing.T) {
 	repository := new sqlite.Repository(filepath.Join(t.TempDir(), "repository.db"))
 	defer repository.Close()
 	missing := "00000000-0000-4000-8000-000000000001"

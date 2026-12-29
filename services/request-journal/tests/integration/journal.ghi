@@ -13,13 +13,13 @@ import runtime "go:runtime"
 import strings "go:strings"
 import testing "go:testing"
 import time "go:time"
-import journal.application.AuthService
-import journal.application.Service
-import journal.config
-import journal.domain
-import journal.httpapi
-import journal.storage.AuthRepository
-import journal.storage.Repository
+import application.AuthService
+import application.Service
+import config
+import domain
+import httpapi
+import storage.AuthRepository
+import storage.Repository
 
 func principal(repository Repository) context.Context {
 	auth := new AuthService(new AuthRepository(repository.Database()))
@@ -34,7 +34,7 @@ func migrations() string {
 	return filepath.Join(filepath.Dir(source), "..", "..", "migrations")
 }
 
-func TestEnvironmentSettings(t *testing.T) {
+public func TestEnvironmentSettings(t *testing.T) {
 	for _, name := range []string{
 		"JOURNAL_ADDR",
 		"JOURNAL_DB",
@@ -68,7 +68,7 @@ func TestEnvironmentSettings(t *testing.T) {
 	}
 }
 
-func TestAtomicStatusHistory(t *testing.T) {
+public func TestAtomicStatusHistory(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "journal.db")
 	repository := new Repository(path, migrations())
 	defer repository.Close()
@@ -105,7 +105,7 @@ func TestAtomicStatusHistory(t *testing.T) {
 	}
 }
 
-func TestStorageErrorsStayPrivate(t *testing.T) {
+public func TestStorageErrorsStayPrivate(t *testing.T) {
 	repository := new Repository(filepath.Join(t.TempDir(), "journal.db"), migrations())
 	router := httpapi.Router(new Service(repository), new AuthService(new AuthRepository(repository.Database())))
 	repository.Close()
@@ -116,7 +116,7 @@ func TestStorageErrorsStayPrivate(t *testing.T) {
 	}
 }
 
-func TestForeignKeysAfterCancellation(t *testing.T) {
+public func TestForeignKeysAfterCancellation(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "reconnect.db")
 	repository := new Repository(path, migrations())
 	defer repository.Close()
@@ -146,7 +146,7 @@ func TestForeignKeysAfterCancellation(t *testing.T) {
 }
 
 // Measures the HTTP handler, service and SQLite read path, excluding setup.
-func BenchmarkRequestRead(b *testing.B) {
+public func BenchmarkRequestRead(b *testing.B) {
 	repository := new Repository(filepath.Join(b.TempDir(), "benchmark.db"), migrations())
 	defer repository.Close()
 	service := new Service(repository)
@@ -183,7 +183,7 @@ func call(t *testing.T, handler http.Handler, method string, path string, body s
 	return response
 }
 
-func TestAuthenticationAndOwnerIsolation(t *testing.T) {
+public func TestAuthenticationAndOwnerIsolation(t *testing.T) {
 	repository := new Repository(filepath.Join(t.TempDir(), "auth.db"), migrations())
 	defer repository.Close()
 	auth := new AuthService(new AuthRepository(repository.Database()))
@@ -239,7 +239,7 @@ func TestAuthenticationAndOwnerIsolation(t *testing.T) {
 	call(t, handler, "GET", "/me", "", bob.Token, 200)
 }
 
-func TestAuthenticationRateLimit(t *testing.T) {
+public func TestAuthenticationRateLimit(t *testing.T) {
 	repository := new Repository(filepath.Join(t.TempDir(), "rate.db"), migrations())
 	defer repository.Close()
 	handler := httpapi.Router(new Service(repository), new AuthService(new AuthRepository(repository.Database())))
@@ -252,7 +252,7 @@ func TestAuthenticationRateLimit(t *testing.T) {
 	}
 }
 
-func TestAuthLimiterRetainsExistingClientsAtCapacity(t *testing.T) {
+public func TestAuthLimiterRetainsExistingClientsAtCapacity(t *testing.T) {
 	limiter := new httpapi.AuthLimiter()
 	r := httptest.NewRequest("POST", "/auth/login", nil)
 	r.RemoteAddr = "192.0.2.1:1234"
@@ -275,7 +275,7 @@ func TestAuthLimiterRetainsExistingClientsAtCapacity(t *testing.T) {
 	}
 }
 
-func TestConcurrentRegistrationIsAtomic(t *testing.T) {
+public func TestConcurrentRegistrationIsAtomic(t *testing.T) {
 	repository := new Repository(filepath.Join(t.TempDir(), "register.db"), migrations())
 	defer repository.Close()
 	auth := new AuthService(new AuthRepository(repository.Database()))
@@ -304,7 +304,7 @@ func TestConcurrentRegistrationIsAtomic(t *testing.T) {
 	}
 }
 
-func TestInvalidAuthConfiguration(t *testing.T) {
+public func TestInvalidAuthConfiguration(t *testing.T) {
 	t.Setenv("JOURNAL_DB_DRIVER", "mysql")
 	failed := false
 	try {
@@ -334,7 +334,7 @@ func TestInvalidAuthConfiguration(t *testing.T) {
 	}
 }
 
-func TestAccountMigrationKeepsLegacyRecordsPrivate(t *testing.T) {
+public func TestAccountMigrationKeepsLegacyRecordsPrivate(t *testing.T) {
 	old := filepath.Join(t.TempDir(), "old")
 	os.MkdirAll(old, 0755)
 	for _, name := range []string{

@@ -11,7 +11,7 @@ import os "go:os"
 import filepath "go:path/filepath"
 import testing "go:testing"
 
-func TestMigrationLifecycle(t *testing.T) {
+public func TestMigrationLifecycle(t *testing.T) {
 	directory := t.TempDir()
 	for _, entry := range os.ReadDir(store.MigrationDirectory()) {
 		data := os.ReadFile(filepath.Join(store.MigrationDirectory(), entry.Name()))
@@ -57,7 +57,7 @@ func TestMigrationLifecycle(t *testing.T) {
 	}
 }
 
-func TestStorageFailureResponse(t *testing.T) {
+public func TestStorageFailureResponse(t *testing.T) {
 	repository := new store.Store(filepath.Join(t.TempDir(), "closed.db"))
 	handler := new httpapi.Handler(new service.Service(repository))
 	repository.Close()

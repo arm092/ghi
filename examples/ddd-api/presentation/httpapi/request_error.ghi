@@ -1,0 +1,7 @@
+namespace presentation.httpapi
+
+public class RequestError extends Exception {
+	constructor(message string, status int = 400) {
+		parent(message, status)
+	}
+}

@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"context"
+	"ghi/tests/fixture"
 	"github.com/arm092/mojave/pkg/mojave"
 	"os"
 	"os/exec"
@@ -31,7 +32,7 @@ func mojaveLibrary(t *testing.T, source string) string {
 
 func TestMojaveLockedLibraryBuildAndTamperRefusal(t *testing.T) {
 	ctx := context.Background()
-	library := mojaveLibrary(t, "namespace acme.lib\nfunc Message() string{return \"hello from package\"}")
+	library := mojaveLibrary(t, "namespace acme.lib\npublic func Message() string{return \"hello from package\"}")
 	root := project(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
 import acme.lib
@@ -56,7 +57,7 @@ func main(){fmt.Println(lib.Message())}
 	if e != nil {
 		t.Fatal(e)
 	}
-	if e = os.WriteFile(filepath.Join(roots[0].Path, "library.ghi"), []byte("namespace acme.lib\nfunc Message() string{return \"tampered\"}"), 0644); e != nil {
+	if e = fixture.WriteFile(filepath.Join(roots[0].Path, "library.ghi"), []byte("namespace acme.lib\npublic func Message() string{return \"tampered\"}"), 0644); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = Build(ctx, Options{Dir: root}); e == nil || !strings.Contains(e.Error(), "integrity") {
@@ -74,7 +75,7 @@ func TestMojaveRejectsNamespaceEscapeAndProjectCollision(t *testing.T) {
 			library := mojaveLibrary(t, "namespace "+ns+"\nfunc Value() int{return 1}")
 			files := map[string]string{"main.ghi": "namespace main\nfunc main(){}"}
 			if ns == "acme.lib" {
-				files["local/local.ghi"] = "namespace acme.lib\nfunc Other(){}"
+				files["local/local.ghi"] = "namespace acme.lib\npublic func Other(){}"
 			}
 			root := project(t, files)
 			if e := mojave.Add(context.Background(), root, "acme.lib", library, "v1.0.0"); e != nil {

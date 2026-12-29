@@ -8,18 +8,18 @@ import (
 func TestConstructorSwitchAndFinallyInitialization(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
-class Holder {
+public class User {public name string;constructor(name string){this.name=name}}
+public class Holder {
  public user User
  constructor(mode int){
   switch mode {case 1:this.user=new User("one");case 2:this.user=new User("two");default:this.user=new User("other")}
  }
 }
-class Finalized {
+public class Finalized {
  public user User
  constructor(){try{return}finally{this.user=new User("finalized")}}
 }
-class Recovered {
+public class Recovered {
  public user User
  constructor(){try{throw new Exception("recover")}catch e Exception {this.user=new User("caught")}}
 }
@@ -39,7 +39,7 @@ func TestConstructorControlFlowCannotSkipRequiredFields(t *testing.T) {
 		"finally incomplete":       `try{return}finally{if mode==1{this.user=new User()}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {}\nclass Holder {public user User;constructor(mode int){" + body + "}}\nfunc main(){}"})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {}\npublic class Holder {public user User;constructor(mode int){" + body + "}}\nfunc main(){}"})})
 			if err == nil {
 				t.Fatal("constructor can return an uninitialized field")
 			}
@@ -49,9 +49,9 @@ func TestConstructorControlFlowCannotSkipRequiredFields(t *testing.T) {
 
 func TestParentConstructorCannotBeSkipped(t *testing.T) {
 	_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": `namespace main
-class User {}
-class Base { public user User;constructor(){this.user=new User()} }
-class Child extends Base {constructor(skip bool){if skip{return};parent()}}
+public class User {}
+public class Base { public user User;constructor(){this.user=new User()} }
+public class Child extends Base {constructor(skip bool){if skip{return};parent()}}
 func main(){_=new Child(true)}
 `})})
 	if err == nil {
@@ -62,7 +62,7 @@ func main(){_=new Child(true)}
 func TestRequiredAggregateAndDefinedTypeFields(t *testing.T) {
 	for name, field := range map[string]string{"defined": "Other", "aggregate": "struct { user User }", "array": "[1]User"} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {}\ntype Other User\nclass Holder {public value " + field + "}\nfunc main(){_=new Holder()}"})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {}\npublic type Other User\npublic class Holder {public value " + field + "}\nfunc main(){_=new Holder()}"})})
 			if err == nil {
 				t.Fatal("required field escaped initialization through an aggregate or defined type")
 			}

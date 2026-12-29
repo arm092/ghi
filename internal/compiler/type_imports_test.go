@@ -14,7 +14,7 @@ import models.User
 import models.Named
 import models.Label
 import collections.Box
-class Child extends User implements Named {
+public class Child extends User implements Named {
  constructor(){parent("Ada")}
  public override func name() string {return parent.name()+"!"}
 }
@@ -27,16 +27,16 @@ func main(){
 }
 `,
 		"models/user.ghi": `namespace models
-interface Named {func name() string}
-type Label string
-class User {
+public interface Named {func name() string}
+public type Label string
+public class User {
  private value string
  constructor(value string="Guest"){this.value=value}
  public func name() string{return this.value}
 }
 `,
 		"collections/box.ghi": `namespace collections
-class Box[T any] {
+public class Box[T any] {
  private value T
  constructor(value T){this.value=value}
  public func get() T{return this.value}
@@ -53,7 +53,7 @@ func TestSelectedImportRespectsLexicalNames(t *testing.T) {
 		"main.ghi": `namespace main
 import fmt "go:fmt"
 import models.User
-type Record struct {User string}
+public type Record struct {User string}
 func shadow(User string) string{return User}
 func identity[User any](value User) User{return value}
 func main(){
@@ -63,7 +63,7 @@ func main(){
  {User:="local";fmt.Println(User)}
 }
 `,
-		"models/user.ghi": "namespace models\nclass User {public func name() string{return \"object\"}}",
+		"models/user.ghi": "namespace models\npublic class User {public func name() string{return \"object\"}}",
 	})
 	if got != "object parameter field generic\nlocal\n" {
 		t.Fatalf("output %q", got)
@@ -80,7 +80,7 @@ import external.User as RemoteUser
 import external.Reader as AuthReader
 import external.Label as AuthLabel
 import local.Box as UserBox
-class Member extends AuthUser implements AuthReader {}
+public class Member extends AuthUser implements AuthReader {}
 func main(){
  var optional ?AuthUser = new AuthUser()
  if optional != nil {fmt.Println(optional.name())}
@@ -91,13 +91,13 @@ func main(){
 }
 `,
 		"local/user.ghi": `namespace local
-class User {public func name()string{return "local"}}
-class Box[T any]{value T;constructor(value T){this.value=value};public func get()T{return this.value}}
+public class User {public func name()string{return "local"}}
+public class Box[T any]{value T;constructor(value T){this.value=value};public func get()T{return this.value}}
 `,
 		"external/user.ghi": `namespace external
-interface Reader{func name()string}
-type Label string
-class User {public func name()string{return "external"}}
+public interface Reader{func name()string}
+public type Label string
+public class User {public func name()string{return "external"}}
 `,
 	}
 	for name, source := range files {
@@ -136,7 +136,7 @@ func TestSelectedImportRejectsInvalidBindings(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			err := Check(context.Background(), Options{Dir: project(t, map[string]string{
 				"main.ghi":        "namespace main\n" + source,
-				"models/user.ghi": "namespace models\nclass User{}\nfunc Factory(){}",
+				"models/user.ghi": "namespace models\npublic class User{}\npublic func Factory(){}",
 			})})
 			if err == nil {
 				t.Fatal("invalid selected import accepted")
@@ -153,11 +153,11 @@ func TestSelectedImportFileScopeAndDiagnostics(t *testing.T) {
 		"file scope": {
 			"main.ghi":        "namespace main\nimport models.User\nfunc main(){_=new User();helper()}",
 			"helper.ghi":      "namespace main\nfunc helper(){_=new User()}",
-			"models/user.ghi": "namespace models\nclass User{}",
+			"models/user.ghi": "namespace models\npublic class User{}",
 		},
 		"alias diagnostics": {
 			"main.ghi":        "namespace main\nimport models.User as AuthUser\nfunc main(){\nvar value AuthUser = 1\n_=value\n}",
-			"models/user.ghi": "namespace models\nclass User{}",
+			"models/user.ghi": "namespace models\npublic class User{}",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -190,8 +190,8 @@ func main(){
 }
 `,
 		"models/types.ghi": `namespace models
-type Label string
-class User {public func name()string{return "object"}}
+public type Label string
+public class User {public func name()string{return "object"}}
 `,
 	})
 	if got != "object selected object 1\n" {

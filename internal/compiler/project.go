@@ -14,11 +14,14 @@ import (
 )
 
 type sourceFile struct {
-	Cached []byte
-	Path   string
-	Source []byte
-	Tree   *ast.File
-	Unit   *unit
+	NamespaceRefs                                 map[string]bool
+	NamespaceName, ExpectedNamespace, RelativeDir string
+	Test                                          bool
+	Cached                                        []byte
+	Path                                          string
+	Source                                        []byte
+	Tree                                          *ast.File
+	Unit                                          *unit
 }
 
 type namespace struct {
@@ -128,12 +131,22 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 			p.Ordered = append(p.Ordered, ns)
 		}
 		source := &sourceFile{Path: path, Source: data, Tree: tree, Unit: unit}
+		source.NamespaceName = name
+		source.RelativeDir, _ = filepath.Rel(scanRoot, dir)
+		source.ExpectedNamespace = expectedDirectoryNamespace(packageNamespace, source.RelativeDir)
+		rel, _ := filepath.Rel(root, path)
+		isTest := packageNamespace == "" && strings.HasPrefix(rel, "tests"+string(filepath.Separator))
+		source.Test = isTest
 		for _, class := range unit.Classes {
 			class.File = source
 			class.Namespace = ns
 		}
+		for name, fn := range unit.Functions {
+			fn.Name = name
+			fn.File = source
+			fn.Namespace = ns
+		}
 		ns.Files = append(ns.Files, source)
-		rel, _ := filepath.Rel(root, path)
 		if packageNamespace == "" && strings.HasPrefix(rel, "tests"+string(filepath.Separator)) {
 			if name == "main" {
 				return fmt.Errorf("%s: tests must use a test namespace, not main", path)
@@ -145,6 +158,15 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 	err := filepath.WalkDir(root, visit)
 	if err != nil {
 		return nil, err
+	}
+	if testing && directories[root] != "" && directories[root] != "main" {
+		for _, ns := range p.Ordered {
+			for _, file := range ns.Files {
+				if !file.Test {
+					file.ExpectedNamespace = expectedDirectoryNamespace(directories[root], file.RelativeDir)
+				}
+			}
+		}
 	}
 	for path := range remaining {
 		return nil, fmt.Errorf("overlay target must be an existing production .ghi file in the project: %s", path)

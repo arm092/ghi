@@ -1,59 +1,14 @@
-namespace journal.httpapi
+namespace httpapi
 
 import json "go:encoding/json"
 import errors "go:errors"
 import io "go:io"
-import net "go:net"
+
 import http "go:net/http"
 import strings "go:strings"
-import sync "go:sync"
-import time "go:time"
-import journal.application.AuthService
-import journal.domain
 
-type Credentials struct {
-	Email string `json:"email"`
-	Password string `json:"password"`
-}
-
-type authWindow struct {
-	Start time.Time
-	Count int
-}
-
-class AuthLimiter {
-	private mu * sync.Mutex
-	private windows map[string]authWindow
-
-	constructor() {
-		this.mu = &sync.Mutex{}
-		this.windows = map[string]authWindow{}
-	}
-
-	public func Check(r *http.Request) {
-		ip, _ := net.SplitHostPort(r.RemoteAddr)
-		this.mu.Lock()
-		defer this.mu.Unlock()
-		now := time.Now()
-		for key, value := range this.windows {
-			if now.Sub(value.Start) >= time.Minute {
-				delete(this.windows, key)
-			}
-		}
-		window := this.windows[ip]
-		if window.Count == 0 {
-			if len(this.windows) >= 4096 {
-				throw new domain.TooManyRequests()
-			}
-			window.Start = now
-		}
-		if window.Count >= 10 {
-			throw new domain.TooManyRequests()
-		}
-		window.Count++
-		this.windows[ip] = window
-	}
-}
+import application.AuthService
+import domain
 
 func decodeCredentials(w http.ResponseWriter, r *http.Request) Credentials {
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)

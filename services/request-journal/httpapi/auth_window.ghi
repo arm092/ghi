@@ -1,0 +1,8 @@
+namespace httpapi
+
+import time "go:time"
+
+type authWindow struct {
+	Start time.Time
+	Count int
+}

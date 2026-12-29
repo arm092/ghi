@@ -3,7 +3,7 @@ package language_test
 import (
 	"context"
 	"ghi/internal/compiler"
-	"os"
+	"ghi/tests/fixture"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -32,8 +32,8 @@ func TestStructuralInterfacesRequirePublicMethods(t *testing.T) {
 		for name, body := range contexts {
 			t.Run(visibility+"/"+name, func(t *testing.T) {
 				dir := t.TempDir()
-				source := "namespace main\ninterface Reader {func read() int}\nclass Secret {" + visibility + " func read() int{return 42}}\n" + body
-				if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
+				source := "namespace main\npublic interface Reader {func read() int}\npublic class Secret {" + visibility + " func read() int{return 42}}\n" + body
+				if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
 					t.Fatal(err)
 				}
 				err := compiler.Check(context.Background(), compiler.Options{Dir: dir})
@@ -47,14 +47,14 @@ func TestStructuralInterfacesRequirePublicMethods(t *testing.T) {
 
 func TestPublicStructuralInterfacesAndNominalUpcasts(t *testing.T) {
 	runMatchSource(t, `namespace main
-interface Reader[T any]{func read() T}
-class Base {protected func hidden()int{return 7};public func read()int{return this.hidden()}}
-class Child extends Base {public override func read()int{return parent.read()+1}}
-type Alias = Reader[int]
+public interface Reader[T any]{func read() T}
+public class Base {protected func hidden()int{return 7};public func read()int{return this.hidden()}}
+public class Child extends Base {public override func read()int{return parent.read()+1}}
+public type Alias = Reader[int]
 func use(r Alias)int{return r.read()}
 func pair()(Child,Child){return new Child(),new Child()}
 func many(rs ...Alias)int{return rs[0].read()+rs[1].read()}
-class Secret {private func read()int{return 42}}
+public class Secret {private func read()int{return 42}}
 func identity[T any](s T)T{return s}
 func pass[T interface{Secret}](s T)T{return identity(s)}
 func nominal[T Secret](s T)T{return s}
@@ -64,14 +64,14 @@ func main(){c:=new Child();var b Base=c;rs:=[]Alias{c};println(use(c),b.read(),r
 
 func TestDynamicInterfacesRequirePublicMethods(t *testing.T) {
 	runMatchSource(t, `namespace main
-interface Reader[T any]{func read()T}
-type Combined interface { Reader[int] }
-class Secret {private func read()int{return 42}}
-class Protected {protected func read()int{return 43}}
-class Promoted extends Protected {public override func read()int{return 9}}
-class Public {public func read()int{return 7}}
-class Child extends Public {public override func read()int{return 8}}
-class Generic[T any] {private value T;constructor(value T){this.value=value};public func read()T{return this.value}}
+public interface Reader[T any]{func read()T}
+public type Combined interface { Reader[int] }
+public class Secret {private func read()int{return 42}}
+public class Protected {protected func read()int{return 43}}
+public class Promoted extends Protected {public override func read()int{return 9}}
+public class Public {public func read()int{return 7}}
+public class Child extends Public {public override func read()int{return 8}}
+public class Generic[T any] {private value T;constructor(value T){this.value=value};public func read()T{return this.value}}
 func check[T any](value any)bool{_,ok:=value.(T);return ok}
 func kind(value any)string{
  switch reader:=value.(type) {
@@ -95,8 +95,8 @@ func main(){
 
 func TestDynamicHiddenInterfaceSingleAssertionFails(t *testing.T) {
 	runMatchSource(t, `namespace main
-interface Reader {func read()int}
-class Secret {private func read()int{return 42}}
+public interface Reader {func read()int}
+public class Secret {private func read()int{return 42}}
 func main(){
  defer func(){println("assertion failed",recover()!=nil)}()
  var value any=new Secret()
@@ -108,8 +108,8 @@ func main(){
 
 func TestDynamicInterfaceMarkersRemainInternal(t *testing.T) {
 	dir := t.TempDir()
-	source := "namespace main\nclass Public {public func read()int{return 7}}\nfunc main(){new Public().GhiPublic_read()}\n"
-	if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
+	source := "namespace main\npublic class Public {public func read()int{return 7}}\nfunc main(){new Public().GhiPublic_read()}\n"
+	if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := compiler.Check(context.Background(), compiler.Options{Dir: dir}); err == nil || !strings.Contains(err.Error(), "reserved") {

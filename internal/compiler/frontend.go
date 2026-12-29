@@ -25,6 +25,8 @@ type fieldDecl struct {
 	TypeOrigins      map[*ast.StarExpr]token.Position
 }
 type functionDecl struct {
+	File      *sourceFile
+	Namespace *namespace
 	// Class members are parsed as separate Go fragments. Preserve the tail
 	// offset so source tooling can recover columns on their declaration line.
 	SourceTail       token.Position
@@ -56,6 +58,7 @@ type classDecl struct {
 	Interfaces     []*classDecl
 }
 type unit struct {
+	Declarations   map[string]*namespaceDeclaration
 	NullableTypes  map[*ast.StarExpr]bool
 	NativePointers map[*ast.StarExpr]bool
 	CoverageSource *coverageSourceMap
@@ -232,7 +235,7 @@ func extractExtensions(fset *token.FileSet, filename string, source []byte, cove
 		if t.Kind != token.IDENT {
 			continue
 		}
-		for _, prefix := range []string{"GhiEnum_", "GhiGet_", "GhiSet_", "GhiRef_", "GhiM_", "GhiPublic_", "GhiBody_", "GhiStatic_", "GhiStaticRef_", "GhiStaticType_", "GhiNew_", "GhiInit_", "GhiIs_", "GhiTry", "GhiThrow", "ghiData_", "ghi_"} {
+		for _, prefix := range []string{"GhiExport_", "GhiExportRef_", "GhiEnum_", "GhiGet_", "GhiSet_", "GhiRef_", "GhiM_", "GhiPublic_", "GhiBody_", "GhiStatic_", "GhiStaticRef_", "GhiStaticType_", "GhiNew_", "GhiInit_", "GhiIs_", "GhiTry", "GhiThrow", "ghiData_", "ghi_"} {
 			if strings.HasPrefix(t.Text, prefix) {
 				return nil, nil, fmt.Errorf("%s:%d: identifier %s is reserved for the compiler", filename, t.Line, t.Text)
 			}

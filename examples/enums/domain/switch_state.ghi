@@ -1,0 +1,6 @@
+namespace domain
+
+public enum SwitchState bool {
+	On = true,
+	Off = false,
+}

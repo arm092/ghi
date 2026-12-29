@@ -4,13 +4,7 @@ import app.store
 import strings "go:strings"
 import utf8 "go:unicode/utf8"
 
-class ValidationError extends Exception {
-	constructor(message string) {
-		parent(message)
-	}
-}
-
-class Service {
+public class Service {
 	private repository store.Store
 	constructor(repository store.Store) {
 		this.repository = repository

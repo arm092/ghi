@@ -1,0 +1,5 @@
+namespace main
+
+import contracts.Repository
+
+public class UserRepository extends Repository[User] {}

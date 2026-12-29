@@ -6,7 +6,6 @@ import _ "go:net/http/pprof"
 import os "go:os"
 import runtime "go:runtime"
 
-// Injected only into the runner's temporary copy, never into the shipped service.
 func startBenchmarkMetrics() {
 	address := os.Getenv("JOURNAL_METRICS_ADDR")
 	if address == "" {

@@ -181,6 +181,9 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 			}
 		}
 	}
+	if err := p.emitNamespaceExports(); err != nil {
+		return err
+	}
 	p.reuseSemanticNamespaces()
 	loader := &exportLoader{ctx: ctx, goPath: goPath, dir: workspace, exports: p.Exports}
 	if loader.exports == nil {
@@ -210,6 +213,9 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 		checker := &packageChecker{program: p, external: external, packages: map[string]*types.Package{}, info: info}
 		for _, ns := range p.Ordered {
 			checker.check(ns)
+		}
+		if p.emitInferredNamespaceRefs(info) {
+			continue
 		}
 		if p.lowerZeroResults(info) {
 			continue
@@ -254,6 +260,9 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 				return err
 			}
 			if err := p.validateNonNull(info); err != nil {
+				return err
+			}
+			if err := p.validateSourceFiles(); err != nil {
 				return err
 			}
 			if p.AnalyzeTypes {

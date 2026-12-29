@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,20 +17,20 @@ import (
 func TestGhiSourceCoverage(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "project with spaces")
 	source := `namespace app
-class Base {
+public class Base {
  protected value int
  constructor(value int) { this.value = value } // constructor
  public func Read() int { return this.value } // inherited
  public func Unused() int { return 99 } // unused-method
 }
-class Child extends Base { constructor() { parent(7) } }
-func Value(positive bool) int {
+public class Child extends Base { constructor() { parent(7) } }
+public func Value(positive bool) int {
  if positive {
   return 10 // positive
  }
  return 20 // negative
 }
-func Recover() int {
+public func Recover() int {
  value := 0
  try {
   throw new Exception("expected") // throw
@@ -40,23 +41,23 @@ func Recover() int {
  }
  return value
 }
-func Unused() int { return 42 } // unused-function
-func Arrow() int {
+public func Unused() int { return 42 } // unused-function
+public func Arrow() int {
  used := () int => { return 7 } // arrow-used
  unused := () int => { return 9 } // arrow-unused
  _ = unused
  return used()
 }
-func Matched(n int) int { result := match n { 1 => 11, default => 12, }; return result } // after-match
-func Ternary(flag bool) int { result := flag ? 1 : 2; return result } // after-ternary
-func Labelled() int {
+public func Matched(n int) int { result := match n { 1 => 11, default => 12, }; return result } // after-match
+public func Ternary(flag bool) int { result := flag ? 1 : 2; return result } // after-ternary
+public func Labelled() int {
  goto first
 first:
  goto result // chained-goto
 result:
  return 7 // labelled-return
 }
-func LabelledLoop() int {
+public func LabelledLoop() int {
  value := 0
  goto loop
 loop:
@@ -70,19 +71,19 @@ loop:
 	files := map[string]string{
 		"main.ghi":        "namespace main\nfunc main(){println(1)}\n",
 		"app/value.ghi":   source,
-		"other/value.ghi": "namespace other\nfunc Unused() int {return 5}\n",
+		"other/value.ghi": "namespace other\npublic func Unused() int {return 5}\n",
 		"tests/alpha/check.ghi": `namespace tests.alpha
 import app
 import testing "go:testing"
-func TestAlpha(t *testing.T) {
+public func TestAlpha(t *testing.T) {
  if app.Value(true)!=10 || new app.Child().Read()!=7 || app.Recover()!=4 || app.Arrow()!=7 || app.Matched(1)!=11 || app.Labelled()!=7 || app.LabelledLoop()!=2 || app.Ternary(true)!=1 || app.Ternary(false)!=2 {t.Fatal("wrong value")}
 }
 `,
 		"tests/beta/check.ghi": `namespace tests.beta
 import app
 import testing "go:testing"
-func TestBeta(t *testing.T) {if app.Value(false)!=20 {t.Fatal("wrong value")}}
-func TestFailure(t *testing.T) {t.Fatal("expected failure")}
+public func TestBeta(t *testing.T) {if app.Value(false)!=20 {t.Fatal("wrong value")}}
+public func TestFailure(t *testing.T) {t.Fatal("expected failure")}
 `,
 	}
 	for name, source := range files {
@@ -90,7 +91,7 @@ func TestFailure(t *testing.T) {t.Fatal("expected failure")}
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -114,7 +115,11 @@ func TestFailure(t *testing.T) {t.Fatal("expected failure")}
 		t.Helper()
 		for i, line := range strings.Split(source, "\n") {
 			if strings.Contains(line, "// "+marker) {
-				prefix := fmt.Sprintf("app/value.ghi:%d.", i+1)
+				name := "value.ghi"
+				if marker == "constructor" || marker == "inherited" || marker == "unused-method" {
+					name = "base.ghi"
+				}
+				prefix := fmt.Sprintf("app/%s:%d.", name, i+1)
 				found := false
 				for _, row := range strings.Split(profile, "\n") {
 					if strings.HasPrefix(row, prefix) {
@@ -178,7 +183,7 @@ func TestFailure(t *testing.T) {t.Fatal("expected failure")}
 	for _, name := range []string{"main.ghi", "mojave.json", "notes.txt"} {
 		path := filepath.Join(dir, name)
 		if name != "main.ghi" {
-			os.WriteFile(path, []byte("keep"), 0600)
+			fixture.WriteFile(path, []byte("keep"), 0600)
 		}
 		old, _ := os.ReadFile(path)
 		if err := compiler.Test(context.Background(), compiler.TestOptions{Dir: dir, CoverProfile: path}); err == nil {

@@ -8,7 +8,7 @@ Ghi compiles your project to Go, invokes the Go toolchain, and produces a native
 
 **Current release:** [Ghi v1.1.0](https://github.com/arm092/ghi/releases/tag/v1.1.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand v0.1.11](https://github.com/arm092/ghi-goland/releases/tag/v0.1.11).
 
-Ghi 1.0 defines the source and tool compatibility contract below. This README documents the implemented language; the [examples](examples) provide runnable projects.
+Ghi 1.0 defines the source and tool compatibility contract below. This source checkout documents the new 1.0 baseline under development; the [examples](examples) provide runnable projects.
 
 The language tools and GoLand plugin are released under the [MIT License](LICENSE).
 
@@ -491,7 +491,7 @@ The comparison runner uses the pre-authentication service source from tag `v1.0.
 
 ## Files, namespaces and imports
 
-Files use UTF-8 and the `.ghi` extension. Each file starts with `namespace`. Files in one directory share a namespace; imports are local to each file. The executable entry point is `func main()` in namespace `main`.
+Files use UTF-8 and the `.ghi` extension. Each file starts with `namespace`. A namespace must exactly match its directory relative to the project root: `namespace app.users` belongs in `app/users/`, and `namespace main` belongs in the root. Installed packages use their registered namespace as the package-root prefix: `arm092.migrations` belongs at that package root and `arm092.migrations.schema` in its `schema/` directory. Files in one directory share a namespace; imports are local to each file. The executable entry point is `func main()` in namespace `main`.
 
 Ghi imports use dotted paths:
 
@@ -517,8 +517,9 @@ Quoted Ghi namespace imports are not supported. Package identity and installatio
 
 ### Naming and file organization
 
-Use the following source conventions. These are project style rules; they do not
-change identifier resolution, visibility or the accepted Ghi 1.x grammar.
+The compiler enforces source filenames, directory layout and file organization.
+Identifier casing follows the conventions below and can be checked with Ghi
+Quality. Casing does not determine Ghi declaration visibility.
 
 | Declaration | Convention | Examples |
 | --- | --- | --- |
@@ -542,18 +543,58 @@ constant files. Imports and the namespace header accompany whichever declaration
 need them. Tests belong under `tests/`; test-framework entry points and native Go
 interop declarations follow the names required by their external contracts.
 
-The compiler currently permits multiple types and mixed namespace declarations
-in one file and does not require filenames to match types. The organization rules
-above define the style to check with Ghi Quality, rather than additional compiler
-errors. Naming and organization findings are report-only: automatic renaming or
-moving declarations can break imports, callers, reflection and persisted data.
+Production files cannot mix namespace types, functions, constants or variables.
+A function file can contain multiple free functions; constant files and variable
+files can each contain multiple declarations of their own category. Empty files
+with only a namespace and imports are permitted, subject to unused-import checks.
+Application tests under the project-root `tests/` directory are exempt from the
+one-type and homogeneous-content rules, but retain snake_case filenames,
+namespace-directory matching and normal visibility. A `_test.ghi` suffix outside
+that directory does not grant an exemption.
 
-Namespace-level functions in Ghi 1.x still inherit Go's capitalization-based
-export behavior. For an externally callable function, retain its exported spelling,
-such as `config.Load()`. Class member visibility is explicitly controlled by
-`public`, `protected` and `private`. Replacing namespace capitalization with
-explicit visibility requires a separate language change; applying naming fixes
-must not silently change accessibility.
+### Namespace visibility
+
+Top-level classes, interfaces, enums, named types, functions, constants and
+variables accept `public` or `private`. Omitting a modifier means `private`.
+Capitalizing an identifier does not export it.
+
+```ghi
+// app/users/user_service.ghi
+namespace app.users
+
+public class UserService {
+	public func greet() string {
+
+		return "Hello"
+	}
+}
+```
+
+```ghi
+// app/users/helpers.ghi
+namespace app.users
+
+private func normalize(value string) string {
+
+	return value
+}
+
+public func greeting() string {
+
+	return normalize("Hello")
+}
+```
+
+A private namespace declaration is accessible from every file in that exact
+namespace. Parent and child namespaces are separate: neither `app` nor
+`app.users.admin` can access private declarations in `app.users`. Both namespace
+imports and selected type imports enforce this rule. Public variables may use
+explicit types or inferred types; importing them refers to the same storage.
+
+`protected` applies only to class members and permits access from the declaring
+class and its descendants. Class-member `private` remains class-scoped; it is
+separate from namespace-level `private`. Native `go:` imports retain Go's own
+exported-name rules.
 
 ## Types and collections
 
@@ -1350,7 +1391,7 @@ temporary containers and volumes. Both clean up their own resources.
 
 ### Ghi 1.0
 
-Ghi 1.0 includes enums, nullable types, generic inheritance, closures, typed exceptions, ternary expressions, match, Go interoperability and backend concurrency. Structural interface conversions require public methods even through native `any` and type switches. Defers inside exception blocks run at the enclosing function exit; callbacks scheduled by Go libraries preserve the concrete exception type, code and source trace.
+Ghi 1.0 includes enums, nullable types, generic inheritance, abstract classes, static members, closures, typed exceptions, ternary expressions, match, Go interoperability and backend concurrency. Namespace APIs use explicit `public`/`private` visibility, with exact namespace-directory matching and strict source-file organization. Structural interface conversions require public methods even through native `any` and type switches. Defers inside exception blocks run at the enclosing function exit; callbacks scheduled by Go libraries preserve the concrete exception type, code and source trace.
 
 ### Compiler fixes in v0.2.5
 

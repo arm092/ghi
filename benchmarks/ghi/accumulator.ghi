@@ -1,0 +1,6 @@
+namespace main
+
+public interface Accumulator {
+	func add(delta int64)
+	func total() int64
+}

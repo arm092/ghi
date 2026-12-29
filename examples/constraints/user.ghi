@@ -1,0 +1,14 @@
+namespace main
+
+import contracts.Identifiable
+import contracts.Labelled
+
+public class User implements Identifiable, Labelled {
+	public func getId() int {
+		return 7
+	}
+
+	public func label() string {
+		return "Ada"
+	}
+}

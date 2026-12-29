@@ -1,0 +1,17 @@
+namespace main
+
+public class Repository[T any] {
+	protected items []T
+
+	constructor() {
+		this.items = []T{}
+	}
+
+	public func add(item T) {
+		this.items = append(this.items, item)
+	}
+
+	public func count() int {
+		return len(this.items)
+	}
+}

@@ -81,20 +81,37 @@ func (p *program) classDefaultTransform(owner *classDecl, bindings map[string]as
 				shadowed[name] = true
 			}
 			for name := range namespaceDeclarations(owner.Namespace) {
-				qualified[name] = "ghi_default_owner." + name
+				backend := name
+				if decl, _ := owner.Namespace.declaration(name); decl != nil {
+					backend = namespaceExportName(name)
+					if decl.Kind == "var" && !ast.IsExported(name) {
+						backend = namespaceRefPrefix + name
+					}
+				}
+				qualified[name] = "ghi_default_owner." + backend
 			}
 			used := map[string]bool{}
 			expr = qualifySelectedTypes(expr, qualified, shadowed, used).(ast.Expr)
 			if len(used) > 0 {
 				alias := strings.TrimSuffix(p.classSymbol(owner, "", file, ns), ".")
-				ast.Inspect(expr, func(node ast.Node) bool {
+				expr = walkNode(expr, func(node ast.Node) ast.Node {
 					if sel, ok := node.(*ast.SelectorExpr); ok {
 						if id, ok := sel.X.(*ast.Ident); ok && id.Name == "ghi_default_owner" {
 							id.Name = alias
+							if strings.HasPrefix(sel.Sel.Name, namespaceRefPrefix) {
+								call := &ast.CallExpr{Fun: sel}
+								p.Wrapped[call] = true
+								star := &ast.StarExpr{X: call}
+								if p.CheckedDereferences == nil {
+									p.CheckedDereferences = map[*ast.StarExpr]bool{}
+								}
+								p.CheckedDereferences[star] = true
+								return star
+							}
 						}
 					}
-					return true
-				})
+					return node
+				}, true).(ast.Expr)
 			}
 		}
 		return specializeDefault(expr, bindings)

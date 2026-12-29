@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"encoding/json"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,7 +59,7 @@ func TestProjectCLI(t *testing.T) {
 		if out, err := invoke(project, "fmt", "--check"); err != nil {
 			t.Fatalf("template formatting: %v %s", err, out)
 		}
-		benchDir := benchmarkProject(t, "namespace tests\nimport testing \"go:testing\"\nvar sink int\nfunc BenchmarkCLI(b *testing.B) {for i:=0;i<b.N;i++ {sink++}}\n")
+		benchDir := benchmarkProject(t, "namespace tests\nimport testing \"go:testing\"\nvar sink int\npublic func BenchmarkCLI(b *testing.B) {for i:=0;i<b.N;i++ {sink++}}\n")
 		benchArgs := []string{"test", "--run", "^$", "--bench", "^BenchmarkCLI$", "--benchtime", "2x", "--benchmem", "--count", "2", "--cover"}
 		if os.Getenv("GHI_RACE_TEST") == "1" {
 			benchArgs = append(benchArgs, "--race")
@@ -72,7 +73,7 @@ func TestProjectCLI(t *testing.T) {
 			}
 		}
 		existing := t.TempDir()
-		if err := os.WriteFile(filepath.Join(existing, ".gitignore"), []byte("custom\n"), 0644); err != nil {
+		if err := fixture.WriteFile(filepath.Join(existing, ".gitignore"), []byte("custom\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
 		if out, err := invoke(existing, "init"); err != nil {
@@ -88,7 +89,7 @@ func TestProjectCLI(t *testing.T) {
 		for _, conflict := range []string{"main.ghi", "mojave.json", "tests"} {
 			dir := t.TempDir()
 			path := filepath.Join(dir, conflict)
-			if err := os.WriteFile(path, []byte("keep me"), 0644); err != nil {
+			if err := fixture.WriteFile(path, []byte("keep me"), 0644); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := invoke(dir, "init"); err == nil {
@@ -117,14 +118,14 @@ func TestCheckEditorOverlay(t *testing.T) {
 	dir := t.TempDir()
 	sourcePath := filepath.Join(dir, "main.ghi")
 	saved := "namespace main\nfunc main() {}\n"
-	if err := os.WriteFile(sourcePath, []byte(saved), 0600); err != nil {
+	if err := fixture.WriteFile(sourcePath, []byte(saved), 0600); err != nil {
 		t.Fatal(err)
 	}
 	lib := filepath.Join(dir, "model")
 	if err := os.Mkdir(lib, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(lib, "value.ghi"), []byte("namespace model\nfunc Value() int { return 4 }\n"), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(lib, "value.ghi"), []byte("namespace model\npublic func Value() int { return 4 }\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	invoke := func(input string, args ...string) (string, int) {

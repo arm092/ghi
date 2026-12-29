@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
-	"os"
+	"ghi/tests/fixture"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -21,7 +21,7 @@ func forbidden() string { panic("unselected arm ran") }
 func choose[T comparable](x T, y T, result string) string {
  return match x { y => result, default => "other", }
 }
-class Label {
+public class Label {
  public text string
  constructor(text string) { this.text = text }
  public func describe(code int) string {
@@ -65,8 +65,10 @@ func main() {
 func runMatchSource(t *testing.T, source, want string) {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	for name, body := range fixture.Split(map[string]string{"main.ghi": source}) {
+		if err := fixture.WriteFile(filepath.Join(dir, name), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -103,7 +105,7 @@ func TestMatchFormatting(t *testing.T) {
 
 func TestExhaustiveEnumMatch(t *testing.T) {
 	source := `namespace main
-enum Direction { North, South, West }
+public enum Direction { North, South, West }
 var calls = 0
 func direction() Direction { calls++; return Direction.South }
 func describe(value Direction) string {
@@ -134,7 +136,7 @@ func TestExhaustiveEnumMatchRejections(t *testing.T) {
 				source += "direction := Direction.North\n"
 			}
 			source += "println(" + tc.body + ")\n}\n"
-			if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			err := compiler.Check(context.Background(), compiler.Options{Dir: dir})
@@ -175,7 +177,7 @@ func TestMatchRejections(t *testing.T) {
 		t.Run(body, func(t *testing.T) {
 			dir := t.TempDir()
 			source := "namespace main\nfunc main() {\n" + body + "\n}\n"
-			if err := os.WriteFile(filepath.Join(dir, "bad.ghi"), []byte(source), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "bad.ghi"), []byte(source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -191,7 +193,7 @@ func TestMatchRejections(t *testing.T) {
 func TestMatchTypesAndEvaluationOrder(t *testing.T) {
 	source := `namespace main
 import time "go:time"
-class User { public name string; constructor(name string) { this.name = name } }
+public class User { public name string; constructor(name string) { this.name = name } }
 var visited = ""
 func candidate(name string, value int) int { visited += name; return value }
 func main() {

@@ -10,11 +10,11 @@ func TestGenericClassesFunctionsAndNamespaces(t *testing.T) {
 		"main.ghi": `namespace main
 import fmt "go:fmt"
 import app.containers
-class User {public name string;constructor(name string){this.name=name}}
+public class User {public name string;constructor(name string){this.name=name}}
 func first[T any](value T, count int = 2) T {return value}
 func read[T containers.Reader[string]](value T) string {return value.get()}
-type Values[T any] []T
-type Number interface { ~int | ~int64 }
+public type Values[T any] []T
+public type Number interface { ~int | ~int64 }
 func twice[T Number](value T) T {return value+value}
 func triple[T interface { ~int | ~int64 }](value T) T {return value+value+value}
 func main(){
@@ -27,9 +27,9 @@ func main(){
  fmt.Println(reader.get(),first[int](values[0]),read(box),twice(2),triple(int64(2)),nested.get().name,implicit.get().name)
 }
 `,
-		"containers/box.ghi": `namespace app.containers
-interface Reader[T any] {func get() T}
-class Box[T any] implements Reader[T] {
+		"app/containers/box.ghi": `namespace app.containers
+public interface Reader[T any] {func get() T}
+public class Box[T any] implements Reader[T] {
  private value T
  constructor(value T){this.value=value}
  public func get() T{return this.value}
@@ -57,7 +57,7 @@ func TestGenericsRejectInvalidTypes(t *testing.T) {
 		"generic nil default":         `func bad[T any](value T=nil){};func main(){}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			err := Check(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {}\n" + source})})
+			err := Check(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {}\n" + source})})
 			if err == nil {
 				t.Fatal("invalid generic program accepted")
 			}
@@ -68,8 +68,8 @@ func TestGenericsRejectInvalidTypes(t *testing.T) {
 func TestGenericRepositoryPreservesAbsentValues(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
-class Repository[K comparable,V any] {
+public class User {public name string;constructor(name string){this.name=name}}
+public class Repository[K comparable,V any] {
  private values map[K]V
  constructor(){this.values=make(map[K]V)}
  public func put(key K,value V){this.values[key]=value}

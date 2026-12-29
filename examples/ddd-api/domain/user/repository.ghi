@@ -1,6 +1,6 @@
 namespace domain.user
 import context "go:context"
-interface Repository {
+public interface Repository {
 	func Create(ctx context.Context, item User)
 	func Update(ctx context.Context, item User)
 	func Find(ctx context.Context, id string) User

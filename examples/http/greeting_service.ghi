@@ -1,0 +1,17 @@
+namespace main
+
+public class GreetingService {
+	prefix string
+
+	constructor(prefix string = "Hello") {
+		this.prefix = prefix
+	}
+
+	public func greet(name string) string {
+		if name == "" {
+			throw new Exception("name is required")
+		}
+
+		return this.prefix + ", " + name + "!"
+	}
+}

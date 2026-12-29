@@ -3,6 +3,7 @@ package language_test
 import (
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,17 +13,17 @@ import (
 
 func TestGenericInterfaceConstraints(t *testing.T) {
 	runMatchSource(t, `namespace main
-interface Identifiable {func getId() int}
-interface Labelled {func label() string}
-interface Reader[V any] {func read(fallback []V=[]V{}) V}
-type Entity interface { Identifiable; Labelled }
-type Readable[V any] interface { Entity; Reader[V] }
-class User implements Identifiable, Labelled, Reader[int] {
+public interface Identifiable {func getId() int}
+public interface Labelled {func label() string}
+public interface Reader[V any] {func read(fallback []V=[]V{}) V}
+public type Entity interface { Identifiable; Labelled }
+public type Readable[V any] interface { Entity; Reader[V] }
+public class User implements Identifiable, Labelled, Reader[int] {
  public func getId() int {return 7}
  public func label() string {return "Ada"}
  public func read(fallback []int=[]int{}) int {return 9+len(fallback)}
 }
-class Repository[T Identifiable] {
+public class Repository[T Identifiable] {
  public func identify(item T) int {return item.getId()}
 }
 func describe[T Entity](item T) { cb:=item.label; println(item.getId(),cb()) }
@@ -50,8 +51,8 @@ func TestGenericInterfaceConstraintRejections(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			prefix := "namespace main\ninterface Identifiable {func getId() int}\nclass Repository[T Identifiable] {}\n"
-			if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(prefix+source), 0600); err != nil {
+			prefix := "namespace main\npublic interface Identifiable {func getId() int}\npublic class Repository[T Identifiable] {}\n"
+			if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(prefix+source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			if err := compiler.Check(context.Background(), compiler.Options{Dir: dir}); err == nil {
@@ -63,7 +64,30 @@ func TestGenericInterfaceConstraintRejections(t *testing.T) {
 
 func TestGenericConstraintsAcrossNamespaces(t *testing.T) {
 	dir := t.TempDir()
-	for _, name := range []string{"main.ghi", "contracts/entity.ghi"} {
+	var names []string
+	root := filepath.Join("..", "..", "examples", "constraints")
+	if err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "bin") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if filepath.Ext(path) == ".ghi" {
+			name, e := filepath.Rel(root, path)
+			if e != nil {
+				return e
+			}
+			names = append(names, name)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
 		source, err := os.ReadFile(filepath.Join("..", "..", "examples", "constraints", name))
 		if err != nil {
 			t.Fatal(err)
@@ -72,7 +96,7 @@ func TestGenericConstraintsAcrossNamespaces(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, source, 0600); err != nil {
+		if err := fixture.WriteFile(path, source, 0600); err != nil {
 			t.Fatal(err)
 		}
 	}

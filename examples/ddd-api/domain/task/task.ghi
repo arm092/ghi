@@ -3,18 +3,6 @@ namespace domain.task
 import strings "go:strings"
 import utf8 "go:unicode/utf8"
 
-class ValidationError extends Exception {
-	constructor(message string) {
-		parent(message, 1001)
-	}
-}
-
-class NotFoundError extends Exception {
-	constructor(id string) {
-		parent("task " + id + " was not found", 1002)
-	}
-}
-
 func normalizeTitle(title string) string {
 	title = strings.TrimSpace(title)
 	length := utf8.RuneCountInString(title)
@@ -25,7 +13,7 @@ func normalizeTitle(title string) string {
 	return title
 }
 
-class Task {
+public class Task {
 	private id string
 	private title string
 	private completed bool

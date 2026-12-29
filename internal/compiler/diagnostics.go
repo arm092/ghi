@@ -55,6 +55,10 @@ func (p *program) sourceError(err error) error {
 	}
 	for _, ns := range p.Ordered {
 		for _, file := range ns.Files {
+			for _, decl := range file.Unit.orderedDeclarations() {
+				replacements[namespaceExportPrefix+decl.Name] = decl.Name
+				replacements[namespaceRefPrefix+decl.Name] = decl.Name
+			}
 			for _, e := range file.Unit.Enums {
 				for _, c := range e.Cases {
 					replacements[enumSymbol(e.Name, c.Name)] = e.Name + "." + c.Name

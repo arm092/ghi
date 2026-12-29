@@ -10,15 +10,15 @@ func TestClassesPreserveDynamicReceiverAndConstructorDefaults(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
 
-interface Labelled { func label() string }
+public interface Labelled { func label() string }
 
-class Person {
+public class Person {
     protected name string
     constructor(name string = "anonymous") { this.name = name }
     public func label() string { return this.name }
     public func greet() string { return "hello " + this.label() }
 }
-class User extends Person implements Labelled {
+public class User extends Person implements Labelled {
     public age int
     constructor(name string, age int = 18) {
         parent(name)
@@ -78,7 +78,7 @@ func TestConstructionSupportsOptionalNew(t *testing.T) {
 	}
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string="default"){this.name=name}}
+public class User {public name string;constructor(name string="default"){this.name=name}}
 func main(){
  value:=new(int)
  *value=7
@@ -93,9 +93,9 @@ func main(){
 func TestOverrideResultNamesAreNotPartOfSignature(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-interface Named { func name() (label string) }
-class Parent { public func name() (result string) { return "parent" } }
-class Child extends Parent implements Named {
+public interface Named { func name() (label string) }
+public class Parent { public func name() (result string) { return "parent" } }
+public class Child extends Parent implements Named {
  public override func name() string { return "child" }
 }
 func main() { var p Parent = new Child(); fmt.Println(p.name()) }
@@ -112,8 +112,8 @@ import a.b as one
 import a_b as two
 func main() { var wrong one.Item = new two.Item(); _ = wrong }
 `,
-		"one/item.ghi": "namespace a.b\nclass Item {}",
-		"two/item.ghi": "namespace a_b\nclass Item {}",
+		"a/b/item.ghi": "namespace a.b\npublic class Item {}",
+		"a_b/item.ghi": "namespace a_b\npublic class Item {}",
 	})})
 	if err == nil {
 		t.Fatal("unrelated nominal classes accepted as the same type")
@@ -129,8 +129,8 @@ import app.models
 func render(p models.Person) string { return p.greet() }
 func main() { user:=new users.User("Ada"); fmt.Println(render(user),user.friend().label()) }
 `,
-		"models/person.ghi": `namespace app.models
-class Person {
+		"app/models/person.ghi": `namespace app.models
+public class Person {
  protected name string
  constructor(name string = "friend") { this.name = name }
  public func label() string { return this.name }
@@ -139,9 +139,9 @@ class Person {
 }
 
 `,
-		"users/user.ghi": `namespace app.users
+		"app/users/user.ghi": `namespace app.users
 import app.models
-class User extends models.Person {
+public class User extends models.Person {
  constructor(name string) { parent(name) }
  public override func label() string { return parent.label()+"!" }
 }

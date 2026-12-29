@@ -55,6 +55,10 @@ func parseFile(fset *token.FileSet, filename string, data []byte, coverage ...bo
 	}
 	name := strings.Join(parts, ".")
 	end := file.Offset(pos)
+	data, visibility, visibilityErr := extractNamespaceVisibility(filename, data)
+	if visibilityErr != nil {
+		return "", nil, nil, visibilityErr
+	}
 	data, enums, enumErr := extractEnums(filename, data)
 	if enumErr != nil {
 		return "", nil, nil, enumErr
@@ -80,6 +84,10 @@ func parseFile(fset *token.FileSet, filename string, data []byte, coverage ...bo
 	}
 	for _, spec := range tree.Imports {
 		path, _ := strconv.Unquote(spec.Path.Value)
+		nativePath := strings.TrimPrefix(path, "go:")
+		if nativePath == generatedModule || strings.HasPrefix(nativePath, generatedModule+"/") {
+			return "", nil, nil, fmt.Errorf("%s: Go imports cannot target compiler-generated Ghi namespaces", fset.Position(spec.Pos()))
+		}
 		if !strings.HasPrefix(path, "go:") {
 			return "", nil, nil, fmt.Errorf("%s: quoted imports are only for Go packages; use import %s with an optional as alias for Ghi", fset.Position(spec.Pos()), path)
 		}
@@ -91,6 +99,7 @@ func parseFile(fset *token.FileSet, filename string, data []byte, coverage ...bo
 			}
 		}
 	}
+	recordNamespaceDeclarations(fset, tree, unit, visibility)
 	if err := appendEnumDeclarations(fset, filename, tree, enums); err != nil {
 		return "", nil, nil, err
 	}

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
-	"os"
+	"ghi/tests/fixture"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,7 +18,7 @@ func condition() bool { calls++; return true }
 func forbidden() string { panic("unselected branch") }
 func choose[T any](flag bool, a T, b T) T { return flag ? a : b }
 func defaults(value int = true ? 7 : 8) int { return value }
-class User {
+public class User {
  public name string
  constructor(name string) { this.name = name }
  public func label(active bool) string { return active ? this.name : "off" }
@@ -83,7 +83,7 @@ func TestTernaryRejectsInvalidExpressions(t *testing.T) {
 		t.Run(expr, func(t *testing.T) {
 			dir := t.TempDir()
 			source := "namespace main\nfunc main() { value := " + expr + "; println(value) }\n"
-			if err := os.WriteFile(filepath.Join(dir, "bad.ghi"), []byte(source), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "bad.ghi"), []byte(source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			err := compiler.Check(context.Background(), compiler.Options{Dir: dir})

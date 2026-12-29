@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,20 +16,20 @@ func TestSourceDiagnostics(t *testing.T) {
 		name, source, message string
 		line                  int
 	}{
-		{"generic-constructor", "namespace main\nclass Box[T ~int] { constructor(value T) {} }\nfunc main() {\n _ = new Box[string](\"x\")\n}\n", "string does not satisfy ~int", 4},
-		{"override", "namespace main\nclass Base { public func read() int {return 1} }\nclass Child extends Base {\n public override func read() string {return \"x\"}\n}\nfunc main() {}\n", "incompatible override signature", 4},
-		{"parent", "namespace main\nclass Child extends Missing {}\nfunc main() {}\n", "unknown parent class Missing", 2},
-		{"constructor-arguments", "namespace main\nclass Box { constructor(value int) {} }\nfunc main() {\n _ = new Box()\n}\n", "not enough arguments in call to Box", 4},
-		{"method-arguments", "namespace main\nclass Box { public func take(n int) {} }\nfunc main() {\n b := new Box()\n b.take(\"bad\")\n}\n", "argument to b.take", 5},
+		{"generic-constructor", "namespace main\npublic class Box[T ~int] { constructor(value T) {} }\nfunc main() {\n _ = new Box[string](\"x\")\n}\n", "string does not satisfy ~int", 4},
+		{"override", "namespace main\npublic class Base { public func read() int {return 1} }\npublic class Child extends Base {\n public override func read() string {return \"x\"}\n}\nfunc main() {}\n", "incompatible override signature", 4},
+		{"parent", "namespace main\npublic class Child extends Missing {}\nfunc main() {}\n", "unknown parent class Missing", 2},
+		{"constructor-arguments", "namespace main\npublic class Box { constructor(value int) {} }\nfunc main() {\n _ = new Box()\n}\n", "not enough arguments in call to Box", 4},
+		{"method-arguments", "namespace main\npublic class Box { public func take(n int) {} }\nfunc main() {\n b := new Box()\n b.take(\"bad\")\n}\n", "argument to b.take", 5},
 		{"ternary-condition", "namespace main\nfunc main() {\n _ = 1 ? 2 : 3\n}\n", "ternary condition must be bool", 3},
 		{"ternary-branches", "namespace main\nfunc main() {\n _ = true ? 1 : \"no\"\n}\n", "in ternary branch", 3},
-		{"nullable-argument", "namespace main\nclass User {}\nfunc take(user User) {}\nfunc main() {\n var user ?User = nil\n take(user)\n}\n", "(variable of type ?User) as User value in argument to take", 6},
+		{"nullable-argument", "namespace main\npublic class User {}\nfunc take(user User) {}\nfunc main() {\n var user ?User = nil\n take(user)\n}\n", "(variable of type ?User) as User value in argument to take", 6},
 		{"native-pointer", "namespace main\nfunc take(value int) {}\nfunc main() {\n value := new(int)\n take(value)\n}\n", "(variable of type *int) as int value", 5},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(tc.source), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(tc.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			err := compiler.Check(context.Background(), compiler.Options{Dir: dir})
@@ -36,7 +37,11 @@ func TestSourceDiagnostics(t *testing.T) {
 				t.Fatal("invalid source accepted")
 			}
 			text := err.Error()
-			if !strings.Contains(text, fmt.Sprintf("main.ghi:%d:", tc.line)) || !strings.Contains(text, tc.message) {
+			filename := "main.ghi"
+			if tc.name == "override" || tc.name == "parent" {
+				filename = "child.ghi"
+			}
+			if !strings.Contains(text, fmt.Sprintf("%s:%d:", filename, tc.line)) || !strings.Contains(text, tc.message) {
 				t.Fatalf("wrong diagnostic: %s", text)
 			}
 			for _, hidden := range []string{"GhiM_", "GhiBody_", "GhiNew_", "ghiData_", "ghi_arg_", "ghi.generated", "pointer to interface"} {
@@ -51,14 +56,14 @@ func TestSourceDiagnostics(t *testing.T) {
 func TestImportedConstructorDiagnosticAlias(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "project with spaces")
 	for name, source := range map[string]string{
-		"lib/box.ghi": "namespace app.box\nclass Box[T any] { constructor(value T){} }\n",
-		"main.ghi":    "namespace main\nimport app.box.Box as Alias\nfunc main(){new Alias[int]()}\n",
+		"app/box/box.ghi": "namespace app.box\npublic class Box[T any] { constructor(value T){} }\n",
+		"main.ghi":        "namespace main\nimport app.box.Box as Alias\nfunc main(){new Alias[int]()}\n",
 	} {
 		path := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -71,7 +76,7 @@ func TestImportedConstructorDiagnosticAlias(t *testing.T) {
 		t.Fatalf("missing source context: %s", pretty)
 	}
 	source := "namespace main\nimport app.box.Box as Alias\nfunc take(value Alias[int]) {}\nfunc main(){var value ?Alias[int] = nil; take(value)}\n"
-	if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
 	err = compiler.Check(context.Background(), compiler.Options{Dir: dir})
@@ -86,7 +91,7 @@ func TestDiagnosticContextUsesOverlayAndByteColumns(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "main.ghi")
-	if err := os.WriteFile(path, []byte("saved content"), 0600); err != nil {
+	if err := fixture.WriteFile(path, []byte("saved content"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	line := "\t_ = \"Ղ\"; wrong()"
@@ -129,7 +134,7 @@ func TestTernaryDiagnosticSourceColumns(t *testing.T) {
 		t.Run(tc.needle+tc.line, func(t *testing.T) {
 			dir := t.TempDir()
 			path := filepath.Join(dir, "main.ghi")
-			if err := os.WriteFile(path, []byte("namespace main\nfunc main() {\n"+tc.line+"\n}\n"), 0600); err != nil {
+			if err := fixture.WriteFile(path, []byte("namespace main\nfunc main() {\n"+tc.line+"\n}\n"), 0600); err != nil {
 				t.Fatal(err)
 			}
 			err := compiler.Check(context.Background(), compiler.Options{Dir: dir})

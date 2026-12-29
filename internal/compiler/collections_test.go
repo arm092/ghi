@@ -8,7 +8,7 @@ import (
 func TestClassMapLookupIsNullable(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
+public class User {public name string;constructor(name string){this.name=name}}
 var calls int
 func key()string{calls++;return "one"}
 func main(){
@@ -44,7 +44,7 @@ func TestCollectionZeroValuesCannotCreateNonnullObjects(t *testing.T) {
 		"map unchecked":  `items:=map[string]User{};var user User=items["absent"];_=user`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {}\nfunc main(){" + body + "}"})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {}\nfunc main(){" + body + "}"})})
 			if err == nil {
 				t.Fatal("nonnullable zero value accepted")
 			}
@@ -55,7 +55,7 @@ func TestCollectionZeroValuesCannotCreateNonnullObjects(t *testing.T) {
 func TestInitializedCollectionsAndBoundedReslicing(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
+public class User {public name string;constructor(name string){this.name=name}}
 func main(){
  users:=make([]User,0,8)
  users=append(users,new User("Ada"))
@@ -74,7 +74,7 @@ func main(){
 func TestNullableCollectionLiteralsAndReferenceEquality(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User { public name string;constructor(name string){this.name=name} }
+public class User { public name string;constructor(name string){this.name=name} }
 func main(){
  object:=new User("Ada")
  values:=[]?User{object,nil}

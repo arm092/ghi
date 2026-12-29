@@ -8,7 +8,7 @@ import slog "go:log/slog"
 import http "go:net/http"
 import time "go:time"
 
-func NewRouter(service tasks.Service, usersService users.Service, logger *slog.Logger = nil, requestTimeout time.Duration = 15000000000) http.Handler {
+public func NewRouter(service tasks.Service, usersService users.Service, logger *slog.Logger = nil, requestTimeout time.Duration = 15000000000) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}

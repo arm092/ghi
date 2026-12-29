@@ -1,0 +1,7 @@
+namespace domain
+
+public enum Status string {
+	Open = "open",
+	InProgress = "in_progress",
+	Resolved = "resolved",
+}

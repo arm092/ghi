@@ -1,0 +1,6 @@
+namespace presentation.httpapi
+
+public type UserInput struct {
+	Name string `json:"name"`
+	Email string `json:"email"`
+}

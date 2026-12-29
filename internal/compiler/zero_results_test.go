@@ -8,7 +8,7 @@ import (
 func TestChannelAndTypeAssertionResultsAreNullable(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class User {public name string;constructor(name string){this.name=name}}
+public class User {public name string;constructor(name string){this.name=name}}
 func main(){
  channel:=make(chan User,2)
  channel<-new User("first")
@@ -46,7 +46,7 @@ func TestZeroResultCannotBecomeUncheckedObject(t *testing.T) {
 		"assertion": `var value any="other";user,_:=value.(User);user.name()`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\nclass User {public func name()string{return \"name\"}}\nfunc main(){" + body + "}"})})
+			_, err := Build(context.Background(), Options{Dir: project(t, map[string]string{"main.ghi": "namespace main\npublic class User {public func name()string{return \"name\"}}\nfunc main(){" + body + "}"})})
 			if err == nil {
 				t.Fatal("possibly absent object accepted without a check")
 			}

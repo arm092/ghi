@@ -28,7 +28,7 @@ func TestDeveloperToolCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	testFile := filepath.Join(project, "tests", "basic.ghi")
-	if err := os.WriteFile(testFile, []byte("namespace tests\nimport testing \"go:testing\"\nfunc TestWorks(t *testing.T){if 1+2!=3{t.Fatal(\"bad sum\")}}\n"), 0644); err != nil {
+	if err := os.WriteFile(testFile, []byte("namespace tests\nimport testing \"go:testing\"\npublic func TestWorks(t *testing.T){if 1+2!=3{t.Fatal(\"bad sum\")}}\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	run := func(code int, args ...string) string {
@@ -60,7 +60,7 @@ func TestDeveloperToolCommands(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(project, "bin")); !os.IsNotExist(err) {
 		t.Fatal("test created production binary")
 	}
-	if err := os.WriteFile(testFile, []byte("namespace tests\nimport testing \"go:testing\"\nfunc TestFails(t *testing.T){t.Fatal(\"expected failure\")}\n"), 0644); err != nil {
+	if err := os.WriteFile(testFile, []byte("namespace tests\nimport testing \"go:testing\"\npublic func TestFails(t *testing.T){t.Fatal(\"expected failure\")}\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if out := run(1, "test", project); !strings.Contains(out, "expected failure") {

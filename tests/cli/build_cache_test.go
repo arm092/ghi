@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"github.com/arm092/mojave/pkg/mojave"
 	"net/http"
 	"net/http/httptest"
@@ -25,13 +26,13 @@ func TestSemanticNamespaceReuse(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	write("base/base.ghi", `namespace base
 import strconv "go:strconv"
-class Box[T any] {
+public class Box[T any] {
  public value T
  constructor(value T) { this.value = value }
  public func get() T { return this.value }
@@ -41,9 +42,9 @@ class Box[T any] {
 `)
 	write("model/model.ghi", `namespace model
 import base.Box
-class Number extends Box[int] { constructor(value int = 4) { parent(value) } }
+public class Number extends Box[int] { constructor(value int = 4) { parent(value) } }
 `)
-	write("independent/value.ghi", "namespace independent\nfunc Value() int { return 9 }\n")
+	write("independent/value.ghi", "namespace independent\npublic func Value() int { return 9 }\n")
 	main := `namespace main
 import model.Number
 import independent
@@ -51,7 +52,7 @@ import strings "go:strings"
 func main() {
  n := new Number()
  println(n.get(), n.parse(), independent.Value())
- try { n.fail() } catch err Exception { println(strings.HasSuffix(err.stackTrace[0].file,"base.ghi"),err.stackTrace[0].line) }
+ try { n.fail() } catch err Exception { println(strings.HasSuffix(err.stackTrace[0].file,"box.ghi"),err.stackTrace[0].line) }
 }
 `
 	write("main.ghi", main)
@@ -79,13 +80,13 @@ func main() {
 	}
 	write("model/model.ghi", `namespace model
 import base.Box
-class Number extends Box[int] { constructor(value int = 4) { parent(value) } public func extra() int { return this.get() } }
+public class Number extends Box[int] { constructor(value int = 4) { parent(value) } public func extra() int { return this.get() } }
 `)
 	build()
 	if !slices.Equal(stats.ReusedNamespaces, []string{"independent"}) {
 		t.Fatalf("inheritance edit: %+v", stats)
 	}
-	write("independent/value.ghi", "namespace independent\nfunc Value() string { return \"changed\" }\n")
+	write("independent/value.ghi", "namespace independent\npublic func Value() string { return \"changed\" }\n")
 	write("main.ghi", strings.Replace(main, "independent.Value()", "independent.Value() + 1", 1))
 	if err := compiler.Check(context.Background(), options); err == nil {
 		t.Fatal("changed dependency API accepted")
@@ -134,7 +135,7 @@ func TestCachedBuildWaitsForDependencyVerification(t *testing.T) {
 		"mojave.json": `{"version":1,"goDependencies":{"example.test/verified":"v1.0.0"}}`,
 		"main.ghi":    "namespace main\nimport verified \"go:example.test/verified\"\nfunc main(){println(verified.Value())}\n",
 	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
+		if err := fixture.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -154,7 +155,7 @@ func TestCachedBuildWaitsForDependencyVerification(t *testing.T) {
 	if err := os.Chmod(moduleSource, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(moduleSource, []byte("package verified\nfunc Value() int {return 99}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(moduleSource, []byte("package verified\nfunc Value() int {return 99}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	_, err = compiler.Build(context.Background(), compiler.Options{Dir: dir})
@@ -167,7 +168,7 @@ func TestCachedBuildWaitsForDependencyVerification(t *testing.T) {
 	}
 	// Restore the extracted source, then alter only the cached ZIP while its
 	// ziphash and the locked checksum still describe the original download.
-	if err := os.WriteFile(moduleSource, []byte("package verified\nfunc Value() int {return 1}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(moduleSource, []byte("package verified\nfunc Value() int {return 1}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	var altered bytes.Buffer
@@ -188,7 +189,7 @@ func TestCachedBuildWaitsForDependencyVerification(t *testing.T) {
 	if err := os.Chmod(zipPath, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(zipPath, altered.Bytes(), 0600); err != nil {
+	if err := fixture.WriteFile(zipPath, altered.Bytes(), 0600); err != nil {
 		t.Fatal(err)
 	}
 	_, err = compiler.Build(context.Background(), compiler.Options{Dir: dir})
@@ -211,12 +212,12 @@ func TestIncrementalBuildInvalidation(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(data), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	write("main.ghi", "namespace main\nimport model\nfunc main(){println(model.Value())}\n")
-	write("model/value.ghi", "namespace model\nfunc Value() int { return 1 }\n")
+	write("model/value.ghi", "namespace model\npublic func Value() int { return 1 }\n")
 	options := compiler.Options{Dir: dir, Output: filepath.Join(dir, "result.exe")}
 	run := func(want string) {
 		t.Helper()
@@ -247,15 +248,15 @@ func TestIncrementalBuildInvalidation(t *testing.T) {
 		t.Fatal("unchanged build did not reuse validated generation")
 	}
 
-	write("model/value.ghi", "namespace model\nfunc Value() int { return 2 }\n")
+	write("model/value.ghi", "namespace model\npublic func Value() int { return 2 }\n")
 	build("2")
-	write("model/value.ghi", "namespace model\nfunc Value() int { return \"invalid\" }\n")
+	write("model/value.ghi", "namespace model\npublic func Value() int { return \"invalid\" }\n")
 	if _, err := compiler.Build(context.Background(), options); err == nil {
 		t.Fatal("cached check hid a type error")
 	}
 	run("2")
-	write("model/value.ghi", "namespace model\nfunc Value() int { return 2 }\n")
-	write("extra/invalid.ghi", "namespace extra\nfunc Invalid() int { return \"invalid\" }\n")
+	write("model/value.ghi", "namespace model\npublic func Value() int { return 2 }\n")
+	write("extra/invalid.ghi", "namespace extra\npublic func Invalid() int { return \"invalid\" }\n")
 	if err := compiler.Check(context.Background(), compiler.Options{Dir: dir}); err == nil {
 		t.Fatal("cache hid an added invalid namespace")
 	}
@@ -268,7 +269,7 @@ func TestIncrementalBuildInvalidation(t *testing.T) {
 	if _, err := compiler.Build(context.Background(), options); err == nil {
 		t.Fatal("cache hid a deleted dependency")
 	}
-	write("model/value.ghi", "namespace model\nfunc Value() int { return 2 }\n")
+	write("model/value.ghi", "namespace model\npublic func Value() int { return 2 }\n")
 	build("2")
 	write(".ghi/build/work/model/ghi_source_0.go", "corrupted generated source")
 	build("2")
@@ -281,7 +282,7 @@ func TestIncrementalBuildInvalidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	options.Overlay = map[string][]byte{filepath.Join(dir, "model/value.ghi"): []byte("namespace model\nfunc Value() int { return 3 }\n")}
+	options.Overlay = map[string][]byte{filepath.Join(dir, "model/value.ghi"): []byte("namespace model\npublic func Value() int { return 3 }\n")}
 	build("3")
 	options.Overlay = nil
 	options.Debug = true
@@ -301,7 +302,7 @@ func TestIncrementalBuildInvalidation(t *testing.T) {
 
 func TestIncrementalConcurrentBuilds(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte("namespace main\nfunc main(){println(42)}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte("namespace main\nfunc main(){println(42)}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	var wait sync.WaitGroup
@@ -334,7 +335,7 @@ func TestIncrementalLocalGoDependency(t *testing.T) {
 		"main.ghi":        "namespace main\nimport native \"go:example.test/native\"\nfunc main(){ var value int = native.Value(); println(value) }\n",
 	}
 	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
+		if err := fixture.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -344,7 +345,7 @@ func TestIncrementalLocalGoDependency(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dep, "value.go"), []byte("package native\nfunc Value() string {return \"changed API\"}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(dep, "value.go"), []byte("package native\nfunc Value() string {return \"changed API\"}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := compiler.Check(context.Background(), options); err == nil || !strings.Contains(err.Error(), "main.ghi") {

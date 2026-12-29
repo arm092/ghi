@@ -1,0 +1,7 @@
+namespace app.service
+
+public class ValidationError extends Exception {
+	constructor(message string) {
+		parent(message)
+	}
+}

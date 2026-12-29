@@ -1,0 +1,6 @@
+namespace domain
+
+public enum Status string {
+	Pending = "pending",
+	Done = "done",
+}

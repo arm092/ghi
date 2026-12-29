@@ -3,6 +3,7 @@ package cli_test
 import (
 	"context"
 	"ghi/internal/proctree"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,7 +29,7 @@ func TestProcessTreeHelper(t *testing.T) {
 		}
 	}
 	for {
-		if err := os.WriteFile(path, []byte(time.Now().String()), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(time.Now().String()), 0600); err != nil {
 			os.Exit(3)
 		}
 		time.Sleep(20 * time.Millisecond)

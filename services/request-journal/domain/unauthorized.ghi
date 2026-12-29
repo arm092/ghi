@@ -1,0 +1,7 @@
+namespace domain
+
+public class Unauthorized extends Exception {
+	constructor() {
+		parent("invalid credentials or session", 401)
+	}
+}

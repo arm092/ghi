@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
+	fixtureanalysis "ghi/tests/fixture/analysis"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,11 +21,11 @@ func TestExpressionAnalysisOriginalBytesAndOverlay(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, "main.ghi")
 	disk := []byte("namespace main\nfunc main() {}\n")
-	if err := os.WriteFile(file, disk, 0600); err != nil {
+	if err := fixture.WriteFile(file, disk, 0600); err != nil {
 		t.Fatal(err)
 	}
 	source := []byte("\ufeffnamespace main\r\n// Ղ original bytes\r\nfunc twice(x int) int { return x * 2 }\r\nfunc main() {\r\n text := `Ղ`\r\n a := twice(21)\r\n b := a + 1\r\n _ = text; _ = b\r\n}\r\n")
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 || !hasTypeCapability(result) {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -77,15 +79,15 @@ func TestExpressionAnalysisGhiTypesAndSurfaceRewrites(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "model", "box.ghi"), []byte("namespace model\nclass Box { public value int\n constructor(value int) { this.value = value }\n}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(root, "model", "box.ghi"), []byte("namespace model\npublic class Box { public value int\n constructor(value int) { this.value = value }\n}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(root, "main.ghi")
 	source := []byte("namespace main\nimport model.Box as Alias\nfunc identity(value ?Alias) ?Alias { return value }\nfunc main() {\n value := identity(nil)\n _ = value\n condition := true\n chosen := condition ? 4 : 5\n _ = chosen\n}\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 || !hasTypeCapability(result) {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -106,7 +108,7 @@ func TestExpressionAnalysisGhiTypesAndSurfaceRewrites(t *testing.T) {
 		t.Fatalf("missing Ghi types: %+v", result.ExpressionTypes)
 	}
 	qualified := []byte("namespace main\nimport model\nfunc identity(value ?model.Box) ?model.Box { return value }\nfunc main() { value := identity(nil); _ = value }\n")
-	result = compiler.AnalyzeExpressionTypes(context.Background(), root, file, qualified)
+	result = fixtureanalysis.Types(context.Background(), root, file, qualified)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("qualified analysis: %+v", result)
 	}
@@ -124,11 +126,11 @@ func TestExpressionAnalysisGhiTypesAndSurfaceRewrites(t *testing.T) {
 func TestExpressionAnalysisFailureClearsCapabilities(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, "main.ghi")
-	if err := os.WriteFile(file, []byte("namespace main\nfunc main() {}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(file, []byte("namespace main\nfunc main() {}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	for _, source := range []string{"namespace main\nfunc main() { value := missing; _ = value }\n", "namespace main\nfunc main() {\n"} {
-		result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, []byte(source))
+		result := fixtureanalysis.Types(context.Background(), root, file, []byte(source))
 		if len(result.Diagnostics) == 0 || len(result.Capabilities) != 0 || len(result.ExpressionTypes) != 0 || len(result.Tokens) != 0 {
 			t.Fatalf("partial failed result: %+v", result)
 		}
@@ -136,7 +138,7 @@ func TestExpressionAnalysisFailureClearsCapabilities(t *testing.T) {
 			t.Fatal("failure lost source identity")
 		}
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, filepath.Join(root, "unsaved.ghi"), []byte("namespace main\nfunc main() {}\n"))
+	result := fixtureanalysis.Types(context.Background(), root, filepath.Join(root, "unsaved.ghi"), []byte("namespace main\nfunc main() {}\n"))
 	if len(result.Diagnostics) == 0 || hasTypeCapability(result) {
 		t.Fatalf("nonexistent overlay accepted: %+v", result)
 	}
@@ -147,16 +149,16 @@ func TestExpressionAnalysisSelectedTypeAliasDoesNotRenamePrefix(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	model := []byte("namespace model\nclass Box { public value int; constructor(value int) { this.value = value } }\ntype Boxed struct { Value int }\n")
-	if err := os.WriteFile(filepath.Join(root, "model", "types.ghi"), model, 0600); err != nil {
+	model := []byte("namespace model\npublic class Box { public value int; constructor(value int) { this.value = value } }\npublic type Boxed struct { Value int }\n")
+	if err := fixture.WriteFile(filepath.Join(root, "model", "types.ghi"), model, 0600); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(root, "main.ghi")
 	source := []byte("namespace main\nimport model.Box as Alias\nimport model\nfunc use(value ?Alias) ?Alias { return value }\nfunc main() { value := model.Boxed{Value: 1}; _ = value; _ = use(nil) }\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -185,16 +187,16 @@ func TestExpressionAnalysisSelectedAliasesUseNamespaceIdentity(t *testing.T) {
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "box.ghi"), []byte("namespace "+prefix+".model\nclass Box { constructor() {} }\n"), 0600); err != nil {
+		if err := fixture.WriteFile(filepath.Join(dir, "box.ghi"), []byte("namespace "+prefix+".model\npublic class Box { constructor() {} }\n"), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	file := filepath.Join(root, "main.ghi")
 	source := []byte("namespace main\nimport first.model.Box as First\nimport second.model.Box as Second\nfunc both() (?First, ?Second) { return nil, nil }\nfunc main() { a,b := both(); _ = a; _ = b }\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -212,11 +214,11 @@ func TestExpressionAnalysisSelectedAliasesUseNamespaceIdentity(t *testing.T) {
 func TestExpressionAnalysisNullableClassDoesNotRenameUnicodePointerPrefix(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, "main.ghi")
-	source := []byte("namespace main\nclass Box { constructor() {} }\ntype BoxՂ struct { Value int }\nfunc use(nullable ?Box, native *BoxՂ) {}\nfunc main() { f := use; _ = f }\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	source := []byte("namespace main\npublic class Box { constructor() {} }\npublic type BoxՂ struct { Value int }\nfunc use(nullable ?Box, native *BoxՂ) {}\nfunc main() { f := use; _ = f }\n")
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -239,10 +241,10 @@ func TestExpressionAnalysisNativeBridgeAndExplicitTuple(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, "main.ghi")
 	source := []byte("namespace main\nimport \"go:strconv\"\nfunc pair() (int, string) { return 1, \"value\" }\nfunc wrapped() (int, error) { return 7, nil }\nfunc pointer(value *int) *int { return value }\nfunc main() {\n n := strconv.Atoi(\"42\")\n _ = n\n value := wrapped()\n _ = value\n a,b := pair()\n _ = a; _ = b\n p := pointer(&n)\n _ = p\n}\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -276,18 +278,18 @@ func TestExpressionAnalysisNativeBridgeAndExplicitTuple(t *testing.T) {
 func TestExpressionAnalysisClassBodyAndConservativeOrigins(t *testing.T) {
 	root := t.TempDir()
 	main := filepath.Join(root, "main.ghi")
-	if err := os.WriteFile(main, []byte("namespace main\nfunc main() {}\n"), 0600); err != nil {
+	if err := fixture.WriteFile(main, []byte("namespace main\nfunc main() {}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(root, "model", "box.ghi")
-	source := []byte("namespace model\nclass Box {\n public value int\n constructor(value int) { this.value = value }\n public func twice(value int) int { return value * 2 }\n}\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	source := []byte("namespace model\npublic class Box {\n public value int\n constructor(value int) { this.value = value }\n public func twice(value int) int { return value * 2 }\n}\n")
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -301,7 +303,7 @@ func TestExpressionAnalysisClassBodyAndConservativeOrigins(t *testing.T) {
 		t.Fatalf("class fragment origin omitted: %+v", result.ExpressionTypes)
 	}
 	directive := []byte("namespace main\n//line " + main + ":1\nfunc main() { value := 1; _ = value }\n")
-	result = compiler.AnalyzeExpressionTypes(context.Background(), root, main, directive)
+	result = fixtureanalysis.Types(context.Background(), root, main, directive)
 	if len(result.Diagnostics) != 0 || len(result.ExpressionTypes) != 0 {
 		t.Fatalf("logical directive became physical editor span: %+v", result)
 	}
@@ -310,11 +312,11 @@ func TestExpressionAnalysisClassBodyAndConservativeOrigins(t *testing.T) {
 func TestExpressionAnalysisClassFieldReadsRetainExactSpans(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, "main.ghi")
-	source := []byte("\ufeffnamespace main\r\n// Ղ repeated field reads\r\nclass Node { constructor() {} }\r\nclass Box[T any] {\r\n public value T\r\n private secret int\r\n constructor(value T) { this.value = value }\r\n}\r\nfunc main() {\r\n number := new Box[int](7)\r\n maybe := new Box[?Node](nil)\r\n outer := new Box[Box[int]](number)\r\n _ = number.value\r\n _ = number.value\r\n _ = maybe.value\r\n _ = outer.value.value\r\n number.value = 8\r\n}\r\n")
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	source := []byte("\ufeffnamespace main\r\n// Ղ repeated field reads\r\npublic class Node { constructor() {} }\r\npublic class Box[T any] {\r\n public value T\r\n private secret int\r\n constructor(value T) { this.value = value }\r\n}\r\nfunc main() {\r\n number := new Box[int](7)\r\n maybe := new Box[?Node](nil)\r\n outer := new Box[Box[int]](number)\r\n _ = number.value\r\n _ = number.value\r\n _ = maybe.value\r\n _ = outer.value.value\r\n number.value = 8\r\n}\r\n")
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -349,7 +351,7 @@ func TestExpressionAnalysisClassFieldReadsRetainExactSpans(t *testing.T) {
 		t.Fatalf("missing exact class field read spans: %v; got %+v", want, result.ExpressionTypes)
 	}
 	broken := bytes.Replace(source, []byte("_ = maybe.value"), []byte("_ = number.secret"), 1)
-	failed := compiler.AnalyzeExpressionTypes(context.Background(), root, file, broken)
+	failed := fixtureanalysis.Types(context.Background(), root, file, broken)
 	if len(failed.Diagnostics) == 0 || len(failed.Capabilities) != 0 || len(failed.ExpressionTypes) != 0 || len(failed.Tokens) != 0 {
 		t.Fatalf("private field error exposed partial types: %+v", failed)
 	}
@@ -368,10 +370,10 @@ func TestExpressionAnalysisCompleteCallsAndSurfaceExpressions(t *testing.T) {
 	source := []byte("\ufeffnamespace main\r\nimport \"go:strconv\"\r\n// Ղ complete expression identities\r\nfunc identity(value int) int { return value }\r\nfunc pair() (int, string, error) { return 7, \"value\", nil }\r\nfunc nothing() {}\r\nfunc main() {\r\n condition := true\r\n _ = strconv.Atoi(\"42\")\r\n a,b := pair(); _ = a; _ = b\r\n _ = condition ? 4 : 5\r\n _ = condition ? 4 : 5\r\n _ = match 1 { 1 => 4, default => 5, }\r\n _ = match 1 { 1 => 4, default => 5, }\r\n _ = identity(condition ? 4 : 5)\r\n _ = identity(match 1 { 1 => 4, default => 5, })\r\n _ = condition ? (condition ? 4 : 5) : 6\r\n _ = match 1 { 1 => match 2 { 2 => 4, default => 5, }, default => 6, }\r\n nothing()\r\n}\r\n")
 	source = bytes.Replace(source, []byte("func nothing() {}\r\n"), []byte("func nothing() {}\r\nfunc onlyError() error { return nil }\r\n"), 1)
 	source = bytes.Replace(source, []byte(" nothing()\r\n"), []byte(" var cause error\r\n _ = condition ? cause : cause\r\n _ = match 1 { 1 => cause, default => cause, }\r\n onlyError()\r\n nothing()\r\n"), 1)
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -425,20 +427,20 @@ func TestExpressionAnalysisClassMethodSignaturesAndCalls(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "model"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "model", "node.ghi"), []byte("namespace model\nclass Node { constructor() {} }\n"), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(root, "model", "node.ghi"), []byte("namespace model\npublic class Node { constructor() {} }\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(root, "main.ghi")
-	source := []byte("namespace main\nimport model.Node as Alias\nclass Box[T any] {\n constructor() {}\n public func echo(value T) T { return value }\n public func nullable(value ?Alias = nil) ?Alias { return value }\n private func hidden(value int) int { return value }\n}\nfunc main() {\n box := new Box[?Alias]()\n _ = box.echo\n _ = box.echo(nil)\n _ = box.nullable\n _ = box.nullable()\n}\n")
+	source := []byte("namespace main\nimport model.Node as Alias\npublic class Box[T any] {\n constructor() {}\n public func echo(value T) T { return value }\n public func nullable(value ?Alias = nil) ?Alias { return value }\n private func hidden(value int) int { return value }\n}\nfunc main() {\n box := new Box[?Alias]()\n _ = box.echo\n _ = box.echo(nil)\n _ = box.nullable\n _ = box.nullable()\n}\n")
 	source = bytes.Replace(source, []byte(" private func hidden"), []byte(" public func choose(condition bool) int { return condition ? (match 1 { 1 => 4, default => 5, }) : 6 }\n private func hidden"), 1)
 	source = bytes.Replace(source, []byte(" private func hidden"), []byte(" public func result(value ?Alias) (?Alias, error) { return value, nil }\n private func hidden"), 1)
 	source = bytes.Replace(source, []byte(" _ = box.nullable()\n"), []byte(" _ = box.nullable()\n _ = box.result\n _ = box.result(nil)\n"), 1)
 	source = bytes.Replace(source, []byte("namespace main\n"), []byte("\ufeffnamespace main\n// Ղ class fragments\n"), 1)
 	source = bytes.ReplaceAll(source, []byte("\n"), []byte("\r\n"))
-	if err := os.WriteFile(file, source, 0600); err != nil {
+	if err := fixture.WriteFile(file, source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), root, file, source)
+	result := fixtureanalysis.Types(context.Background(), root, file, source)
 	if len(result.Diagnostics) != 0 {
 		t.Fatalf("analysis: %+v", result)
 	}
@@ -470,7 +472,7 @@ func TestExpressionAnalysisClassMethodSignaturesAndCalls(t *testing.T) {
 		t.Fatalf("bridged class call lost authored method selector signature: %+v", result.ExpressionTypes)
 	}
 	broken := bytes.Replace(source, []byte("_ = box.echo\r\n"), []byte("_ = box.hidden\r\n"), 1)
-	failed := compiler.AnalyzeExpressionTypes(context.Background(), root, file, broken)
+	failed := fixtureanalysis.Types(context.Background(), root, file, broken)
 	if len(failed.Diagnostics) == 0 || len(failed.Capabilities) != 0 || len(failed.ExpressionTypes) != 0 {
 		t.Fatalf("private method exposed partial signature: %+v", failed)
 	}
@@ -487,7 +489,7 @@ func TestExpressionAnalysisCLIContract(t *testing.T) {
 	}
 	file := filepath.Join(root, "main.ghi")
 	original := []byte("namespace main\nfunc main() { value := 1; _ = value }\n")
-	if err := os.WriteFile(file, original, 0600); err != nil {
+	if err := fixture.WriteFile(file, original, 0600); err != nil {
 		t.Fatal(err)
 	}
 	for _, stdin := range []bool{false, true} {

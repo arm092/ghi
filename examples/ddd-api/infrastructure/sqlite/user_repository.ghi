@@ -3,7 +3,7 @@ import domain.user
 import context "go:context"
 import sql "go:database/sql"
 
-class UserRepository implements user.Repository {
+public class UserRepository implements user.Repository {
 	private db * sql.DB
 	constructor(db *sql.DB) {
 		this.db = db

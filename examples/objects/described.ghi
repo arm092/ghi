@@ -1,0 +1,5 @@
+namespace main
+
+public interface Described {
+	func describe() string
+}

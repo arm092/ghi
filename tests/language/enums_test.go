@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,14 +15,14 @@ import (
 func TestEnumsExecution(t *testing.T) {
 	source := `namespace main
 import json "go:encoding/json"
-enum Direction { North, South, }
-enum Other { North, South, }
-enum Status string { Pending = "pending", Done = "done", }
-enum Code int { OK = 200, Missing = 404, Negative = -1, }
-enum Toggle bool { On = true, Off = false, }
+public enum Direction { North, South, }
+public enum Other { North, South, }
+public enum Status string { Pending = "pending", Done = "done", }
+public enum Code int { OK = 200, Missing = 404, Negative = -1, }
+public enum Toggle bool { On = true, Off = false, }
 func move(d Direction) string { return match d { Direction.North => "north", default => "south", } }
 func show(s string, n int, b bool) { println(s,n,b) }
-class Job {
+public class Job {
  public direction Direction
  constructor(direction Direction = Direction.South) {this.direction = direction}
  public func label(s string = Status.Pending) string {return s}
@@ -105,14 +106,14 @@ func TestEnumsImportsAndShadowing(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"model/status.ghi": `namespace model
-enum Direction { North, South, }
-enum Status string { Pending = "pending", Done = "done", }
+public enum Direction { North, South, }
+public enum Status string { Pending = "pending", Done = "done", }
 `,
 		"main.ghi": `namespace main
 import model
 import model.Direction as Heading
 import model.Status as TaskStatus
-class Box[TaskStatus any] { public value TaskStatus; constructor(value TaskStatus) { this.value=value } }
+public class Box[TaskStatus any] { public value TaskStatus; constructor(value TaskStatus) { this.value=value } }
 func selected(d Heading) string { return match d { Heading.North => TaskStatus.Pending, default => model.Status.Done, } }
 func main() {
  println(selected(model.Direction.North),selected(Heading.South))
@@ -127,7 +128,7 @@ func main() {
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(path, []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -144,8 +145,8 @@ func main() {
 func TestEnumsDeclarationLocations(t *testing.T) {
 	for _, tc := range []struct{ source, location string }{
 		{"enum Direction {North}\nnamespace main\nfunc main() {}", "bad.ghi:1:1"},
-		{"namespace main\nenum State string {\n A = \"x\",\n B = \"x\",\n}\nfunc main() {}", "bad.ghi:4"},
-		{"namespace main\nenum State string { A = \"x\" }\nfunc main() {\n State.A = \"y\"\n}\n", "bad.ghi:4:"},
+		{"namespace main\npublic enum State string {\n A = \"x\",\n B = \"x\",\n}\nfunc main() {}", "bad.ghi:4"},
+		{"namespace main\npublic enum State string { A = \"x\" }\nfunc main() {\n State.A = \"y\"\n}\n", "bad.ghi:4:"},
 	} {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "bad.ghi")

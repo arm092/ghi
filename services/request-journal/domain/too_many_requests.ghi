@@ -1,0 +1,7 @@
+namespace domain
+
+public class TooManyRequests extends Exception {
+	constructor() {
+		parent("too many authentication attempts", 429)
+	}
+}

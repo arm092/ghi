@@ -1,0 +1,7 @@
+namespace presentation.httpapi
+
+public type TaskInput struct {
+	Title string `json:"title"`
+	Completed bool `json:"completed"`
+	AssigneeID string `json:"assignee_id"`
+}

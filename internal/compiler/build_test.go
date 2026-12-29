@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"context"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,12 +14,12 @@ import (
 func project(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
-	for name, content := range files {
+	for name, content := range fixture.Split(files) {
 		path := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		if err := fixture.WriteFile(path, []byte(content), 0644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -37,7 +38,7 @@ func TestCheckWithoutExecutableAndWithSeparateTests(t *testing.T) {
 		t.Fatalf("check created an output directory: %v", err)
 	}
 	output := filepath.Join(dir, "existing.exe")
-	if err := os.WriteFile(output, []byte("previous executable"), 0644); err != nil {
+	if err := fixture.WriteFile(output, []byte("previous executable"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := Check(context.Background(), Options{Dir: dir, Output: output}); err == nil {
@@ -59,7 +60,7 @@ func TestCheckRejectsInvalidProductionCode(t *testing.T) {
 		"missing main":                {"main.ghi": "namespace main\nfunc other(){}"},
 		"invalid main":                {"main.ghi": "namespace main\nfunc main(value int){}"},
 		"unused namespace":            {"main.ghi": "namespace main\nfunc main(){}", "users/user.ghi": "namespace app.users\nvar value int = \"bad\""},
-		"test import":                 {"main.ghi": "namespace main\nimport tests.helpers\nfunc main(){helpers.Help()}", "tests/helpers/helper.ghi": "namespace tests.helpers\nfunc Help(){}"},
+		"test import":                 {"main.ghi": "namespace main\nimport tests.helpers\nfunc main(){helpers.Help()}", "tests/helpers/helper.ghi": "namespace tests.helpers\npublic func Help(){}"},
 		"nested production directory": {"main.ghi": "namespace main\nfunc main(){}", "app/tests/model.ghi": "namespace app.tests\nvar value int = \"bad\""},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -95,10 +96,10 @@ import fmt "go:fmt"
 import app.greeting
 func main() { fmt.Println(greeting.Message("Ghi")) }
 `,
-		"greeting/message.ghi": `namespace app.greeting
-func Message(name string) string { return prefix() + name }
+		"app/greeting/message.ghi": `namespace app.greeting
+public func Message(name string) string { return prefix() + name }
 `,
-		"greeting/prefix.ghi": `namespace app.greeting
+		"app/greeting/prefix.ghi": `namespace app.greeting
 func prefix() string { return "Hello, " }
 `,
 	})
@@ -110,7 +111,7 @@ func prefix() string { return "Hello, " }
 func TestInvalidTypesDoNotReplaceExistingOutput(t *testing.T) {
 	dir := project(t, map[string]string{"main.ghi": "namespace main\nfunc main() { var n int = \"wrong\"; println(n) }\n"})
 	target := filepath.Join(dir, "previous-binary")
-	if err := os.WriteFile(target, []byte("keep"), 0644); err != nil {
+	if err := fixture.WriteFile(target, []byte("keep"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	_, err := Build(context.Background(), Options{Dir: dir, Output: target})
@@ -140,7 +141,7 @@ func TestInvalidNamespaces(t *testing.T) {
 func TestSourceFilenamesDoNotBecomeGoBuildConstraints(t *testing.T) {
 	got := runProgram(t, map[string]string{
 		"main.ghi":           "namespace main\nfunc main(){ println(value()) }",
-		"helpers-darwin.ghi": "namespace main\nfunc value() int { return number() }",
+		"helpers_darwin.ghi": "namespace main\nfunc value() int { return number() }",
 		"feature_darwin.ghi": "namespace main\nfunc number() int { return 42 }",
 	})
 	if got != "42\n" {

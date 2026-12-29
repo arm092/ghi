@@ -6,7 +6,7 @@ import context "go:context"
 import uuid "go:github.com/google/uuid"
 import testing "go:testing"
 
-class MemoryRepository implements task.Repository {
+public class MemoryRepository implements task.Repository {
 	private items map[string]task.Task
 	public creates int
 	public updates int
@@ -66,7 +66,7 @@ class MemoryRepository implements task.Repository {
 	}
 }
 
-func TestServiceValidatesBeforePersistence(t *testing.T) {
+public func TestServiceValidatesBeforePersistence(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	repository := new MemoryRepository()

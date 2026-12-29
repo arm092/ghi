@@ -1,0 +1,11 @@
+namespace contracts
+
+public class Repository[T Entity] {
+	public func describe(item T) string {
+		return item.label()
+	}
+
+	public func identify(item T) int {
+		return item.getId()
+	}
+}

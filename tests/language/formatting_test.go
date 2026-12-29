@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
-	"os"
+	"ghi/tests/fixture"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -75,7 +75,7 @@ import (
  strings "go:strings" // strings tail
  fmt "go:fmt"
 )
-type Record struct { Values []int; Labels map[string]string }
+public type Record struct { Values []int; Labels map[string]string }
 func record() Record { return Record{Values:[]int{1,2},Labels:map[string]string{"x":"a;b,{return}"}} }
 func anonymous() struct { value int } { return struct { value int }{value:4} }
 func main() {
@@ -113,7 +113,7 @@ comment */
 	var outputs []string
 	for _, content := range [][]byte{[]byte(source), formatted} {
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "main.ghi"), content, 0600); err != nil {
+		if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), content, 0600); err != nil {
 			t.Fatal(err)
 		}
 		result, err := compiler.Build(ctx, compiler.Options{Dir: dir})

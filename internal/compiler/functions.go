@@ -1,9 +1,18 @@
 package compiler
 
 import (
+	"go/ast"
 	"strconv"
 	"strings"
 )
+
+func (p *program) functionDefaultTransform(fn *functionDecl, args []ast.Expr, file *sourceFile, ns *namespace) func(ast.Expr) ast.Expr {
+	if fn.File == nil || fn.Namespace == nil {
+		return func(expr ast.Expr) ast.Expr { return expr }
+	}
+	owner := &classDecl{File: fn.File, Namespace: fn.Namespace, TypeParams: fn.Node.Type.TypeParams}
+	return p.classDefaultTransform(owner, classBindings(owner, args), file, ns)
+}
 
 func (p *program) importedNamespace(alias string, file *sourceFile) *namespace {
 	for _, spec := range file.Tree.Imports {
@@ -29,6 +38,7 @@ func (p *program) functionNamed(name string, file *sourceFile, ns *namespace) *f
 		}
 		name = member
 	}
+	name = sourceNamespaceName(name)
 	for _, file := range ns.Files {
 		if fn := file.Unit.Functions[name]; fn != nil {
 			return fn

@@ -1,11 +1,11 @@
-namespace journal.application
+namespace application
 
 import arm092.validation.Validator
 import context "go:context"
 import math "go:math"
 import strings "go:strings"
-import journal.domain
-import journal.storage.Repository
+import domain
+import storage.Repository
 
 func title(check Validator, value string) string {
 	value = strings.TrimSpace(value)
@@ -39,7 +39,7 @@ func requireValid(check Validator) {
 	}
 }
 
-class Service {
+public class Service {
 	private repository Repository
 
 	constructor(repository Repository) {

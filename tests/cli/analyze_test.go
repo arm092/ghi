@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +16,7 @@ import (
 )
 
 func TestSyntaxAnalysisOriginalByteContract(t *testing.T) {
-	source := []byte("\ufeffnamespace app\r\n// Ղ { }\r\nclass Box {\r\n public value ?string\r\n constructor(value ?string = nil) { this.value = value }\r\n}\r\nfunc text() string {\r\n x := `first\r\nsecond {}`\r\n /* ( Ղ ) */ return x\r\n}\r\n")
+	source := []byte("\ufeffnamespace app\r\n// Ղ { }\r\npublic class Box {\r\n public value ?string\r\n constructor(value ?string = nil) { this.value = value }\r\n}\r\nfunc text() string {\r\n x := `first\r\nsecond {}`\r\n /* ( Ղ ) */ return x\r\n}\r\n")
 	result := compiler.AnalyzeSource("source.ghi", source)
 	if len(result.Diagnostics) != 0 || result.Namespace != "app" || result.SchemaVersion != 1 {
 		t.Fatalf("analysis: %+v", result)
@@ -52,12 +53,12 @@ func TestSyntaxAnalysisOriginalByteContract(t *testing.T) {
 		t.Fatal("missing raw string, comment or nullable token")
 	}
 	for _, bad := range [][]byte{
-		[]byte("namespace main\nclass Bad { func broken( }"),
+		[]byte("namespace main\npublic class Bad { func broken( }"),
 		[]byte("namespace main\nfunc f() {"),
-		[]byte("namespace app\nclass Box extends 1 + {}"),
-		[]byte("namespace app\nclass Box extends = Other {}"),
-		[]byte("namespace app\nclass Box implements A + B {}"),
-		[]byte("namespace app\nclass Box { value A + B\n}"),
+		[]byte("namespace app\npublic class Box extends 1 + {}"),
+		[]byte("namespace app\npublic class Box extends = Other {}"),
+		[]byte("namespace app\npublic class Box implements A + B {}"),
+		[]byte("namespace app\npublic class Box { value A + B\n}"),
 		{0xff},
 	} {
 		failed := compiler.AnalyzeSource("bad.ghi", bad)
@@ -78,7 +79,7 @@ func TestAnalyzeCLIIsReadOnlyAndToolchainIndependent(t *testing.T) {
 	}
 	file := filepath.Join(dir, "buffer.ghi")
 	original := []byte("namespace app\nfunc f() {}\n")
-	if err := os.WriteFile(file, original, 0600); err != nil {
+	if err := fixture.WriteFile(file, original, 0600); err != nil {
 		t.Fatal(err)
 	}
 	invoke := func(source string, args ...string) ([]byte, int) {

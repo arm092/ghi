@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
-	"os"
+	"ghi/tests/fixture"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -15,7 +15,7 @@ import (
 func TestArrowClosuresAndNativeCallbacks(t *testing.T) {
 	source := `namespace main
 import sort "go:sort"
-class Counter {
+public class Counter {
  public value int
  constructor(value int) { this.value = value }
  public func callback() func(int) int {
@@ -71,7 +71,7 @@ func main() {
 		t.Fatalf("format not idempotent: %v", err)
 	}
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "main.ghi"), formatted, 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), formatted, 0600); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
@@ -110,7 +110,7 @@ func TestArrowTypeErrors(t *testing.T) {
 	} {
 		t.Run(body, func(t *testing.T) {
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "bad.ghi"), []byte("namespace main\nfunc main() {\n"+body+"\n}\n"), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "bad.ghi"), []byte("namespace main\nfunc main() {\n"+body+"\n}\n"), 0600); err != nil {
 				t.Fatal(err)
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

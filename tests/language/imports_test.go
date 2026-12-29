@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,14 +19,14 @@ func importProject(t *testing.T, main string) string {
 	for name, source := range map[string]string{
 		"main.ghi": "namespace main\n" + main,
 		"models/models.ghi": `namespace models
-class User { public func name() string { return "Ada" } }
-func Label() string { return "models" }
+public class User { public func name() string { return "Ada" } }
+public func Label() string { return "models" }
 `,
-		"config/config.ghi": `namespace infrastructure.config
-func Load() int { return 42 }
+		"infrastructure/config/config.ghi": `namespace infrastructure.config
+public func Load() int { return 42 }
 `,
-		"httpapi/httpapi.ghi": `namespace presentation.httpapi
-func Serve() string { return "http" }
+		"presentation/httpapi/httpapi.ghi": `namespace presentation.httpapi
+public func Serve() string { return "http" }
 `,
 	} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0700); err != nil {
@@ -77,7 +78,7 @@ func main() {
 	if err != nil || !bytes.Equal(formatted, again) {
 		t.Fatalf("format not stable: %v", err)
 	}
-	if err := os.WriteFile(path, formatted, 0600); err != nil {
+	if err := fixture.WriteFile(path, formatted, 0600); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -127,7 +128,7 @@ func TestUnifiedImportAmbiguity(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "ambiguous"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	writePackageTestFile(t, dir, "ambiguous/value.ghi", "namespace models.User\nfunc Name() string {return \"namespace\"}\n")
+	writePackageTestFile(t, dir, "ambiguous/value.ghi", "namespace models.User\npublic func Name() string {return \"namespace\"}\n")
 	err := compiler.Check(context.Background(), compiler.Options{Dir: dir})
 	if err == nil || !strings.Contains(err.Error(), "ambiguous import models.User") {
 		t.Fatalf("expected ambiguity diagnostic: %v", err)

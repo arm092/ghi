@@ -195,7 +195,7 @@ func (p *program) recordAnalysisMethod(selector *ast.SelectorExpr, method *funct
 	var names []string
 	for _, field := range method.Node.Type.Params.List {
 		for _, name := range field.Names {
-			if name.Name != "this" {
+			if method.Owner == nil || name.Name != "this" {
 				names = append(names, name.Name)
 			}
 		}
@@ -405,6 +405,14 @@ func (p *program) analysisType(typ types.Type, file *sourceFile, ns *namespace) 
 		return placeholder
 	}
 	text := types.TypeString(typ, qualify)
+	// Export aliases are internal Go names; editor types retain authored names.
+	if tokens, err := lexSource("type", []byte(text)); err == nil {
+		for i := len(tokens) - 1; i >= 0; i-- {
+			if tokens[i].Kind == token.IDENT && strings.HasPrefix(tokens[i].Text, namespaceExportPrefix) {
+				text = text[:tokens[i].Start] + sourceNamespaceName(tokens[i].Text) + text[tokens[i].End:]
+			}
+		}
+	}
 	selectedNames := map[string]string{}
 	for _, selected := range file.Unit.TypeImports {
 		if imported := p.Namespaces[selected.Namespace]; imported != nil {
@@ -422,6 +430,8 @@ func (p *program) analysisType(typ types.Type, file *sourceFile, ns *namespace) 
 		}
 		seen[typ] = true
 		switch value := typ.(type) {
+		case *types.Alias:
+			nullablePointers(types.Unalias(value))
 		case *types.Pointer:
 			if p.classType(value.Elem()) != nil {
 				original := types.TypeString(value, qualify)

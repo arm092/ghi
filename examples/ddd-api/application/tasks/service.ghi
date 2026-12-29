@@ -5,7 +5,7 @@ import domain.user
 import context "go:context"
 import uuid "go:github.com/google/uuid"
 
-class Service {
+public class Service {
 	private repository task.Repository
 	private users user.Repository
 

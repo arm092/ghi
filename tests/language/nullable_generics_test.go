@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,8 +14,8 @@ import (
 
 func TestNullableVariadicBoxing(t *testing.T) {
 	runMatchSource(t, `namespace main
-class User {public name string;constructor(name string){this.name=name}}
-class Admin extends User {constructor(name string){parent(name)}}
+public class User {public name string;constructor(name string){this.name=name}}
+public class Admin extends User {constructor(name string){parent(name)}}
 func count(prefix int,users ...?User) int{return prefix+len(users)}
 func generic[T any](users ...?T) int{return len(users)}
 func main(){
@@ -35,8 +36,8 @@ func TestNullableVariadicSpreadInvariance(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			source := "namespace main\nclass User {}\nfunc accept(users ...?User) {}\nfunc main(){" + body + "}\n"
-			if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
+			source := "namespace main\npublic class User {}\nfunc accept(users ...?User) {}\nfunc main(){" + body + "}\n"
+			if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			if err := compiler.Check(context.Background(), compiler.Options{Dir: dir}); err == nil {
@@ -48,7 +49,7 @@ func TestNullableVariadicSpreadInvariance(t *testing.T) {
 
 func TestGenericNullableEquality(t *testing.T) {
 	source := `namespace main
-class User {}
+public class User {}
 func equal[T any](a ?T,b ?T) bool{return a==b}
 func different[T any](a ?T,b ?T) bool{return a!=b}
 func native[T any](a *T,b *T) bool{return a==b}
@@ -58,10 +59,10 @@ func mapped[T any](value T) bool {values:=map[string]T{"a":value};return values[
 func nativeBound[T User](a *T,b *T) bool{return a==b}
 func nativeConcrete(a *User,b *User)bool{return a==b}
 func closures[T any](value T)bool{nullable:=func() ?T{return value};native:=func() *T{var pointer ?T=value;return pointer};return nullable()==nullable() && native()!=native()}
-class Compare[T any] {public func equal(a ?T,b ?T)bool{return a==b};public func native(a *T,b *T)bool{return a==b}}
-class Pair[T any] {public a ?T;public b ?T;constructor(a ?T,b ?T){this.a=a;this.b=b};public func same()bool{return this.a==this.b}}
-class Child[T any] extends Pair[T] {constructor(a ?T,b ?T){parent(a,b)}}
-class Callback[T any] {public get func()?T;constructor(get func()?T){this.get=get};public func same()bool{return this.get()==this.get()}}
+public class Compare[T any] {public func equal(a ?T,b ?T)bool{return a==b};public func native(a *T,b *T)bool{return a==b}}
+public class Pair[T any] {public a ?T;public b ?T;constructor(a ?T,b ?T){this.a=a;this.b=b};public func same()bool{return this.a==this.b}}
+public class Child[T any] extends Pair[T] {constructor(a ?T,b ?T){parent(a,b)}}
+public class Callback[T any] {public get func()?T;constructor(get func()?T){this.get=get};public func same()bool{return this.get()==this.get()}}
 func main(){
  u:=new User();var a ?User=u;var b ?User=u;var empty ?User
  println(a==b,equal[User](a,b),equal[User](u,u),different[User](a,b))
@@ -85,7 +86,7 @@ func main(){
 	}{"debug": {source, true}, "BOM_CRLF": {"\ufeff" + strings.ReplaceAll(source, "\n", "\r\n"), false}} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(variant.source), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(variant.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			result, err := compiler.Build(context.Background(), compiler.Options{Dir: dir, Debug: variant.debug})
@@ -111,15 +112,18 @@ func main(){
 		}
 		library := strings.Replace(source, "namespace main\n", "namespace origins\n", 1)
 		library = strings.NewReplacer("equal[", "Equal[", "different[", "Different[", "native[", "Native[", "wrapped[", "Wrapped[", "returned[", "Returned[", "mapped[", "Mapped[", "nativeBound[", "NativeBound[", "closures[", "Closures[").Replace(library)
+		for _, name := range []string{"Equal", "Different", "Native", "Wrapped", "Returned", "Mapped", "NativeBound", "Closures"} {
+			library = strings.Replace(library, "func "+name+"[", "public func "+name+"[", 1)
+		}
 		library = "\ufeff" + strings.ReplaceAll(library, "\n", "\r\n")
 		testSource := `namespace tests
 import testing "go:testing"
 import origins
-func TestNullable(t *testing.T){u:=new origins.User();var a ?origins.User=u;var b ?origins.User=u;if !origins.Equal[origins.User](u,u) || origins.Native[origins.User](a,b) || !new origins.Child[origins.User](u,u).same() || !origins.Closures[origins.User](u){t.Fatal("nullable origin changed under coverage")}}
+public func TestNullable(t *testing.T){u:=new origins.User();var a ?origins.User=u;var b ?origins.User=u;if !origins.Equal[origins.User](u,u) || origins.Native[origins.User](a,b) || !new origins.Child[origins.User](u,u).same() || !origins.Closures[origins.User](u){t.Fatal("nullable origin changed under coverage")}}
 `
 		files := map[string]string{"main.ghi": "namespace main\nfunc main(){}\n", "origins/main.ghi": library, "tests/nullable_test.ghi": testSource}
 		for name, content := range files {
-			if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, name), []byte(content), 0600); err != nil {
 				t.Fatal(err)
 			}
 		}

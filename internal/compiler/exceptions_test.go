@@ -10,7 +10,7 @@ import (
 func TestTypedExceptionsAndFinallyWithReturn(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
-class Missing extends Exception {
+public class Missing extends Exception {
  constructor(message string) { parent(message) }
 }
 func value() int {
@@ -98,7 +98,7 @@ func TestExceptionMetadataAndRethrow(t *testing.T) {
 	got := runProgram(t, map[string]string{"main.ghi": `namespace main
 import fmt "go:fmt"
 import strings "go:strings"
-class Missing extends Exception {
+public class Missing extends Exception {
  constructor(message string, code int = 0) { parent(message,code) }
 }
 func origin() { throw new Missing("gone",404) }

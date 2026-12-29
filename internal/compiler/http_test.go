@@ -14,11 +14,22 @@ import (
 )
 
 func TestCompiledHTTPBackend(t *testing.T) {
-	source, err := os.ReadFile(filepath.Join("..", "..", "examples", "http", "main.ghi"))
+	root := filepath.Join("..", "..", "examples", "http")
+	entries, err := os.ReadDir(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := project(t, map[string]string{"main.ghi": string(source)})
+	files := map[string]string{}
+	for _, entry := range entries {
+		if filepath.Ext(entry.Name()) == ".ghi" {
+			source, e := os.ReadFile(filepath.Join(root, entry.Name()))
+			if e != nil {
+				t.Fatal(e)
+			}
+			files[entry.Name()] = string(source)
+		}
+	}
+	dir := project(t, files)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	result, err := Build(ctx, Options{Dir: dir})

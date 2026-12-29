@@ -1,4 +1,4 @@
-namespace journal.httpapi
+namespace httpapi
 
 import context "go:context"
 import json "go:encoding/json"
@@ -9,20 +9,9 @@ import http "go:net/http"
 import strconv "go:strconv"
 import strings "go:strings"
 import time "go:time"
-import journal.application.AuthService
-import journal.application.Service
-import journal.domain
-
-type Input struct {
-	Title string `json:"title"`
-	Status string `json:"status"`
-}
-
-class BadRequest extends Exception {
-	constructor() {
-		parent("expected a single JSON object with known fields", 400)
-	}
-}
+import application.AuthService
+import application.Service
+import domain
 
 func decode(w http.ResponseWriter, r *http.Request) Input {
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -52,8 +41,6 @@ func send(w http.ResponseWriter, status int, body any) {
 	json.NewEncoder(w).Encode(body)
 }
 
-// Consume small rejected bodies before replying. Closing a Windows socket with
-// unread request data can reset the connection before the response is received.
 func discardBody(w http.ResponseWriter, r *http.Request) {
 	try {
 		io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, 4096))
@@ -141,7 +128,7 @@ func number(value string, fallback int, field string) int {
 	}
 }
 
-func Router(service Service, auth AuthService) http.Handler {
+public func Router(service Service, auth AuthService) http.Handler {
 	router := chi.NewRouter()
 	limiter := new AuthLimiter()
 	router.Post("/auth/register", guard(func(w http.ResponseWriter, r *http.Request) {

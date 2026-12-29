@@ -6,7 +6,7 @@ import context "go:context"
 import strings "go:strings"
 import testing "go:testing"
 
-class MemoryUsers implements user.Repository {
+public class MemoryUsers implements user.Repository {
 	private items map[string]user.User
 	constructor() {
 		this.items = make(map[string]user.User)
@@ -50,7 +50,7 @@ class MemoryUsers implements user.Repository {
 	}
 }
 
-func TestUserValidationIsAtomic(t *testing.T) {
+public func TestUserValidationIsAtomic(t *testing.T) {
 	item := new user.User("user-1", " Անի ", " ANI@EXAMPLE.COM ")
 	if item.Name() != "Անի" || item.Email() != "ani@example.com" {
 		t.Fatal("user normalization failed")
@@ -91,7 +91,7 @@ func TestUserValidationIsAtomic(t *testing.T) {
 	}
 }
 
-func TestTaskAssigneeMustExistBeforeMutation(t *testing.T) {
+public func TestTaskAssigneeMustExistBeforeMutation(t *testing.T) {
 	ctx := context.Background()
 	repository := new MemoryRepository()
 	people := new MemoryUsers()

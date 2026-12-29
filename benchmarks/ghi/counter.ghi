@@ -1,0 +1,11 @@
+namespace main
+
+public class Counter implements Accumulator {
+	value int64
+	public func add(delta int64) {
+		this.value += delta
+	}
+	public func total() int64 {
+		return this.value
+	}
+}

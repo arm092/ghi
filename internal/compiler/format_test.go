@@ -3,6 +3,7 @@ package compiler
 import (
 	"bytes"
 	"context"
+	"ghi/tests/fixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,7 @@ import (
 )
 
 func TestFormatSourcePreservesLanguageAndLiterals(t *testing.T) {
-	source := "namespace main\r\n\r\n// keep ?Type\r\nclass Box {\r\n    private value ?string\r\n    constructor(value string = \"a  ? b\") { this.value=value }\r\n    public func get() ?string { return this.value }\r\n}\r\nfunc main() {\r\n    raw := `line  one\r\n  line two`\r\n    println(raw) // exact comment\r\n    try { throw \"error\" } catch err Exception { println(err) } finally { println(\"done\") }\r\n}\r\n"
+	source := "namespace main\r\n\r\n// keep ?Type\r\npublic class Box {\r\n    private value ?string\r\n    constructor(value string = \"a  ? b\") { this.value=value }\r\n    public func get() ?string { return this.value }\r\n}\r\nfunc main() {\r\n    raw := `line  one\r\n  line two`\r\n    println(raw) // exact comment\r\n    try { throw \"error\" } catch err Exception { println(err) } finally { println(\"done\") }\r\n}\r\n"
 	got, err := FormatSource("main.ghi", []byte(source))
 	if err != nil {
 		t.Fatal(err)
@@ -30,14 +31,14 @@ func TestFormatProjectValidatesBeforeWritingAndIncludesTests(t *testing.T) {
 	root := t.TempDir()
 	original := []byte("namespace main\nfunc main(){println(1+2)}\n")
 	main := filepath.Join(root, "main.ghi")
-	if err := os.WriteFile(main, original, 0644); err != nil {
+	if err := fixture.WriteFile(main, original, 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(root, "tests"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	test := filepath.Join(root, "tests", "case.ghi")
-	if err := os.WriteFile(test, []byte("invalid"), 0644); err != nil {
+	if err := fixture.WriteFile(test, []byte("invalid"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := FormatProject(context.Background(), root, false); err == nil {
@@ -47,13 +48,13 @@ func TestFormatProjectValidatesBeforeWritingAndIncludesTests(t *testing.T) {
 	if !bytes.Equal(got, original) {
 		t.Fatal("partially changed project")
 	}
-	if err := os.WriteFile(test, []byte("namespace tests\nfunc test(){println(1)}\n"), 0644); err != nil {
+	if err := fixture.WriteFile(test, []byte("namespace tests\nfunc test(){println(1)}\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(root, "vendor"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "vendor", "bad.ghi"), []byte("invalid"), 0644); err != nil {
+	if err := fixture.WriteFile(filepath.Join(root, "vendor", "bad.ghi"), []byte("invalid"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	changed, err := FormatProject(context.Background(), root, true)
@@ -75,7 +76,7 @@ func TestFormatProjectValidatesBeforeWritingAndIncludesTests(t *testing.T) {
 }
 
 func TestFormatSourceRejectsInvalidInput(t *testing.T) {
-	for _, source := range []string{"namespace main\nfunc main( {", "namespace main\nclass Broken { public", "namespace main\nvar x = \"unterminated"} {
+	for _, source := range []string{"namespace main\nfunc main( {", "namespace main\npublic class Broken { public", "namespace main\nvar x = \"unterminated"} {
 		got, err := FormatSource("invalid.ghi", []byte(source))
 		if err == nil || len(got) != 0 || !strings.Contains(err.Error(), "invalid.ghi") {
 			t.Fatalf("invalid input: %q %v", got, err)
@@ -86,13 +87,13 @@ func TestFormatSourceRejectsInvalidInput(t *testing.T) {
 func TestFormatPreservesExecutableBehavior(t *testing.T) {
 	source := `namespace main
 import fmt "go:fmt"
-interface Labelled { func label() string }
-class Base {
+public interface Labelled { func label() string }
+public class Base {
  protected name string
  constructor(name string = "default") { this.name=name }
  public func label() string { return this.name }
 }
-class Item extends Base implements Labelled {
+public class Item extends Base implements Labelled {
  constructor(name string = "  literal  ") { parent(name) }
  public override func label() string { return parent.label()+"!" }
 }

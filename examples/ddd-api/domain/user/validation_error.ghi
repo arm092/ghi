@@ -1,0 +1,7 @@
+namespace domain.user
+
+public class ValidationError extends Exception {
+	constructor(message string) {
+		parent(message, 2001)
+	}
+}

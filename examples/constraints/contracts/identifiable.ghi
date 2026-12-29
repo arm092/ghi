@@ -1,0 +1,5 @@
+namespace contracts
+
+public interface Identifiable {
+	func getId() int
+}

@@ -1,0 +1,7 @@
+namespace domain.task
+
+public class NotFoundError extends Exception {
+	constructor(id string) {
+		parent("task " + id + " was not found", 1002)
+	}
+}

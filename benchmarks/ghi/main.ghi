@@ -5,28 +5,6 @@ import runtime "go:runtime"
 import strconv "go:strconv"
 import time "go:time"
 
-interface Accumulator {
-	func add(delta int64)
-	func total() int64
-}
-class Counter implements Accumulator {
-	value int64
-	public func add(delta int64) {
-		this.value += delta
-	}
-	public func total() int64 {
-		return this.value
-	}
-}
-class AlternateCounter implements Accumulator {
-	value int64
-	public func add(delta int64) {
-		this.value += delta
-	}
-	public func total() int64 {
-		return this.value
-	}
-}
 func choose(seed int) Accumulator {
 	if seed & 1 == 0 {
 		return new Counter()

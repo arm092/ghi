@@ -1,0 +1,43 @@
+namespace httpapi
+
+import net "go:net"
+import http "go:net/http"
+
+import sync "go:sync"
+import time "go:time"
+
+import domain
+
+public class AuthLimiter {
+	private mu * sync.Mutex
+	private windows map[string]authWindow
+
+	constructor() {
+		this.mu = &sync.Mutex{}
+		this.windows = map[string]authWindow{}
+	}
+
+	public func Check(r *http.Request) {
+		ip, _ := net.SplitHostPort(r.RemoteAddr)
+		this.mu.Lock()
+		defer this.mu.Unlock()
+		now := time.Now()
+		for key, value := range this.windows {
+			if now.Sub(value.Start) >= time.Minute {
+				delete(this.windows, key)
+			}
+		}
+		window := this.windows[ip]
+		if window.Count == 0 {
+			if len(this.windows) >= 4096 {
+				throw new domain.TooManyRequests()
+			}
+			window.Start = now
+		}
+		if window.Count >= 10 {
+			throw new domain.TooManyRequests()
+		}
+		window.Count++
+		this.windows[ip] = window
+	}
+}

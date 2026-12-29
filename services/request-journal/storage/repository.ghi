@@ -1,4 +1,4 @@
-namespace journal.storage
+namespace storage
 
 import arm092.migrations.Migrator
 import context "go:context"
@@ -10,7 +10,7 @@ import url "go:net/url"
 import filepath "go:path/filepath"
 import strings "go:strings"
 import time "go:time"
-import journal.domain
+import domain
 
 func rollback(tx *sql.Tx) {
 	try {
@@ -22,7 +22,7 @@ func rollback(tx *sql.Tx) {
 	}
 }
 
-class Repository {
+public class Repository {
 	private db * sql.DB
 	private postgres bool
 

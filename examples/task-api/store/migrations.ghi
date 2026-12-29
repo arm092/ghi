@@ -4,7 +4,7 @@ import os "go:os"
 import filepath "go:path/filepath"
 import runtime "go:runtime"
 
-func MigrationDirectory() string {
+public func MigrationDirectory() string {
 	configured := os.Getenv("GHI_TASK_MIGRATIONS")
 	if configured != "" {
 		return configured

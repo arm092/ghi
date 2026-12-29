@@ -1,0 +1,7 @@
+namespace domain.task
+
+public class ValidationError extends Exception {
+	constructor(message string) {
+		parent(message, 1001)
+	}
+}

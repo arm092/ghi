@@ -5,22 +5,6 @@ import net "go:net"
 import http "go:net/http"
 import os "go:os"
 
-class GreetingService {
-	prefix string
-
-	constructor(prefix string = "Hello") {
-		this.prefix = prefix
-	}
-
-	public func greet(name string) string {
-		if name == "" {
-			throw new Exception("name is required")
-		}
-
-		return this.prefix + ", " + name + "!"
-	}
-}
-
 func main() {
 	service := new GreetingService()
 	mux := http.NewServeMux()

@@ -6,20 +6,6 @@ import strconv "go:strconv"
 import strings "go:strings"
 import time "go:time"
 
-class ConfigurationError extends Exception {
-	constructor(message string) {
-		parent(message, 3002)
-	}
-}
-type Settings struct {
-	Address string
-	Database string
-	Migrations string
-	LogLevel string
-	ShutdownTimeout time.Duration
-	RequestTimeout time.Duration
-}
-
 func durationSetting(value string, fallback time.Duration, name string) time.Duration {
 	if value == "" {
 		return fallback
@@ -37,7 +23,7 @@ func durationSetting(value string, fallback time.Duration, name string) time.Dur
 	return parsed
 }
 
-func Load(lookup func(string) string) Settings {
+public func Load(lookup func(string) string) Settings {
 	settings := Settings{
 		Address: lookup("GHI_DDD_ADDR"),
 		Database: lookup("GHI_DDD_DB"),

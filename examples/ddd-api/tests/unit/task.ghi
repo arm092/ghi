@@ -4,7 +4,7 @@ import strings "go:strings"
 
 import testing "go:testing"
 
-func TestTaskTitleAndCompletion(t *testing.T) {
+public func TestTaskTitleAndCompletion(t *testing.T) {
 	item := new task.Task("task-1", "  Շապիկ  ")
 	if item.Id() != "task-1" || item.Title() != "Շապիկ" || item.IsCompleted() {
 		t.Fatal("constructor did not preserve identity, trim title, or default completion")
@@ -21,7 +21,7 @@ func TestTaskTitleAndCompletion(t *testing.T) {
 	}
 }
 
-func TestTaskRejectsInvalidTitlesWithoutMutation(t *testing.T) {
+public func TestTaskRejectsInvalidTitlesWithoutMutation(t *testing.T) {
 	for _, title := range []string{
 		"",
 		" \t\n ",

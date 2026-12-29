@@ -22,7 +22,7 @@ func TestMalformedClassClauses(t *testing.T) {
 
 func TestParserDiagnosticLocations(t *testing.T) {
 	for _, source := range []string{
-		"namespace main\nclass Broken {",
+		"namespace main\npublic class Broken {",
 		"namespace main\nfunc main() { try {} }",
 		"namespace main\nfunc main() { try {} catch {} }",
 		"namespace main\nfunc main() { try {} catch err {} }",
@@ -54,13 +54,13 @@ func TestParserTruncatedExtensions(t *testing.T) {
 var parserSeeds = []string{
 	"namespace main\nfunc main(){ println(match 2 {1, 2 => match true {true => 3, default => 4,}, default => 5,}) }",
 	"namespace main\nimport app.users.User as AuthUser\nfunc main(){_=new AuthUser()}",
-	"namespace main\nclass Box[T any] extends Base implements Named { public value T; constructor(value T) { this.value = value }; public override func get() T { return this.value } }",
-	"namespace main\ninterface Named { func name(value string = \"guest\") string }",
+	"namespace main\npublic class Box[T any] extends Base implements Named { public value T; constructor(value T) { this.value = value }; public override func get() T { return this.value } }",
+	"namespace main\npublic interface Named { func name(value string = \"guest\") string }",
 	"namespace main\nfunc main() { try { throw new Exception(\"bad\", 1) } catch e Exception { println(e.message) } finally { println(\"done\") } }",
 	"namespace main\nfunc identity[T any](value T) T { return value }",
-	"namespace main\nclass User { public owner ?User; constructor(owner ?User = nil) { this.owner = owner } }",
-	"namespace main\nabstract class Reader[T any] { protected abstract func read(value T = nil) T }",
-	"namespace main\nclass Factory { public static count int = len([]int{1, 2}); public static func next(step int = 1) int { Factory.count += step; return Factory.count } }",
+	"namespace main\npublic class User { public owner ?User; constructor(owner ?User = nil) { this.owner = owner } }",
+	"namespace main\npublic abstract class Reader[T any] { protected abstract func read(value T = nil) T }",
+	"namespace main\npublic class Factory { public static count int = len([]int{1, 2}); public static func next(step int = 1) int { Factory.count += step; return Factory.count } }",
 }
 
 func FuzzParseFile(f *testing.F) {

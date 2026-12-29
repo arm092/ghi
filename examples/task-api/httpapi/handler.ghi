@@ -5,7 +5,7 @@ import json "go:encoding/json"
 import io "go:io"
 import http "go:net/http"
 
-class Handler {
+public class Handler {
 	private tasks service.Service
 	constructor(tasks service.Service) {
 		this.tasks = tasks

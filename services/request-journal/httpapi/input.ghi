@@ -1,0 +1,6 @@
+namespace httpapi
+
+public type Input struct {
+	Title string `json:"title"`
+	Status string `json:"status"`
+}

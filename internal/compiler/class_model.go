@@ -24,6 +24,11 @@ func (p *program) classes() map[string]*classDecl {
 
 func (p *program) classNamed(name string, file *sourceFile, ns *namespace) *classDecl {
 	name = genericName(name)
+	if alias, member, ok := strings.Cut(name, "."); ok {
+		name = alias + "." + sourceNamespaceName(member)
+	} else {
+		name = sourceNamespaceName(name)
+	}
 	classes := p.classes()
 	if c := classes[ns.Name+"."+name]; c != nil {
 		return c
@@ -133,6 +138,12 @@ func (p *program) classSymbol(c *classDecl, name string, to *sourceFile, ns *nam
 	if c.Namespace == ns {
 		return name
 	}
+	if decl, _ := c.Namespace.declaration(name); decl != nil {
+		switch decl.Kind {
+		case "class", "interface", "enum", "type":
+			name = namespaceExportName(name)
+		}
+	}
 	path := generatedModule + "/" + strings.ReplaceAll(c.Namespace.Name, ".", "/")
 	return p.importAlias(c.File, to, path, c.Namespace.GoName) + "." + name
 }
@@ -206,7 +217,7 @@ func (p *program) typeText(typ ast.Expr, owner *classDecl, to *sourceFile, ns *n
 func (p *program) parameters(f *functionDecl, to *sourceFile, ns *namespace, context ...*classDecl) string {
 	var result []string
 	for _, param := range f.Node.Type.Params.List {
-		if param.Names[0].Name == "this" {
+		if f.Owner != nil && len(param.Names) > 0 && param.Names[0].Name == "this" {
 			continue
 		}
 		typ := expressionText(param.Type)
@@ -215,7 +226,7 @@ func (p *program) parameters(f *functionDecl, to *sourceFile, ns *namespace, con
 		}
 		// Wrapper names live in the descendant's generic scope. Source names
 		// may shadow its type parameters or concrete ancestor arguments.
-		for range param.Names {
+		for range max(1, len(param.Names)) {
 			result = append(result, fmt.Sprintf("ghi_arg_%d %s", len(result), typ))
 		}
 	}
@@ -244,10 +255,11 @@ func (p *program) results(f *functionDecl, to *sourceFile, ns *namespace, contex
 func argumentNames(f *functionDecl) string {
 	var names []string
 	for _, param := range f.Node.Type.Params.List {
-		for _, name := range param.Names {
-			if name.Name != "this" {
-				names = append(names, fmt.Sprintf("ghi_arg_%d", len(names)))
-			}
+		if f.Owner != nil && len(param.Names) > 0 && param.Names[0].Name == "this" {
+			continue
+		}
+		for range max(1, len(param.Names)) {
+			names = append(names, fmt.Sprintf("ghi_arg_%d", len(names)))
 		}
 	}
 	return strings.Join(names, ", ")

@@ -3,6 +3,7 @@ package language_test
 import (
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"github.com/arm092/mojave/pkg/mojave"
 	"os"
 	"os/exec"
@@ -20,7 +21,7 @@ func TestOwnerQualifiedPackages(t *testing.T) {
 	project := t.TempDir()
 	for _, owner := range []string{"arm092", "someone"} {
 		repository := t.TempDir()
-		source := "namespace " + owner + ".migrations\nclass Migrator { public func owner() string { return \"" + owner + "\" } }\n"
+		source := "namespace " + owner + ".migrations\npublic class Migrator { public func owner() string { return \"" + owner + "\" } }\n"
 		writePackageTestFile(t, repository, "migrator.ghi", source)
 		// Dependency tests must not enter the consuming application's build.
 		if err := os.Mkdir(filepath.Join(repository, "tests"), 0700); err != nil {
@@ -86,7 +87,7 @@ func main() {
 
 func writePackageTestFile(t *testing.T, root, name, content string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(root, name), []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}
 }

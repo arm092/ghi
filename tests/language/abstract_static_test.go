@@ -3,6 +3,8 @@ package language_test
 import (
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
+	fixtureanalysis "ghi/tests/fixture/analysis"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,24 +14,24 @@ import (
 
 func TestAbstractDispatchAndStaticMembers(t *testing.T) {
 	source := `namespace main
-interface Named { func name() string }
-abstract class Base {
+public interface Named { func name() string }
+public abstract class Base {
  protected value string
  constructor(value string = "base") { this.value = value }
  public abstract func name() string
  public func describe() string { return this.name() + ":" + this.value }
 }
-abstract class Middle extends Base {}
-class Child extends Middle implements Named {
+public abstract class Middle extends Base {}
+public class Child extends Middle implements Named {
  public override func name() string { return "child" }
 }
-class Counter {
+public class Counter {
  public static count int = 2
  private static prefix string = "count"
  public static func next(step int = 1) int { Counter.count += step; return Counter.count }
  public static func label() string { return Counter.prefix }
 }
-class SubCounter extends Counter {}
+public class SubCounter extends Counter {}
 func main() {
  var base Base = new Child()
  println(base.describe())
@@ -76,7 +78,7 @@ func TestAbstractStaticRejections(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte("namespace main\n"+item.source), 0600); err != nil {
+			if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte("namespace main\n"+item.source), 0600); err != nil {
 				t.Fatal(err)
 			}
 			err := compiler.Check(context.Background(), compiler.Options{Dir: dir})
@@ -90,19 +92,19 @@ func TestAbstractStaticRejections(t *testing.T) {
 func TestStaticInitializersAbstractDefaultsAndStack(t *testing.T) {
 	runMatchSource(t, `namespace main
 import strings "go:strings"
-abstract class Base {
+public abstract class Base {
  public abstract func value(text string = "default") string
 }
-class Value extends Base {
+public class Value extends Base {
  public override func value(text string = "child") string { return text }
 }
-class With_Underscore[T any] {
+public class With_Underscore[T any] {
  private static func initial() int { return 7 }
  public static count int = With_Underscore[int].initial()
  public static func fail_here() { throw new Exception("failure") }
  public static func finish(value int = 0) {}
 }
-class IntChild[T ~int] extends With_Underscore[T] {}
+public class IntChild[T ~int] extends With_Underscore[T] {}
 func main() {
  var value Base = new Value()
  println(value.value(), IntChild[int].count)
@@ -118,7 +120,7 @@ func main() {
 func TestStaticGoErrorsAndScheduling(t *testing.T) {
 	runMatchSource(t, `namespace main
 import strconv "go:strconv"
-class Parse {
+public class Parse {
  public static func integer(text string = "42") int { return strconv.Atoi(text) }
  public static func send(done chan int, value int = 7) { done <- value }
 }
@@ -136,19 +138,19 @@ func main() {
 
 func TestStaticExpressionAnalysis(t *testing.T) {
 	source := `namespace main
-class Factory[T any] {
+public class Factory[T any] {
  public static count int
  public static func identity(value T) T { return value }
 }
-class IntFactory[T ~int] extends Factory[T] {}
+public class IntFactory[T ~int] extends Factory[T] {}
 func main() { _ = Factory[int].count; _ = IntFactory[int].count; _ = IntFactory[int].identity }
 `
 	dir := t.TempDir()
 	filename := filepath.Join(dir, "main.ghi")
-	if err := os.WriteFile(filename, []byte(source), 0600); err != nil {
+	if err := fixture.WriteFile(filename, []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
-	result := compiler.AnalyzeExpressionTypes(context.Background(), dir, filename, []byte(source))
+	result := fixtureanalysis.Types(context.Background(), dir, filename, []byte(source))
 	if len(result.Diagnostics) != 0 {
 		t.Fatal(result.Diagnostics)
 	}
@@ -173,13 +175,13 @@ func main() { _ = Factory[int].count; _ = IntFactory[int].count; _ = IntFactory[
 
 func TestGenericAbstractAndStatic(t *testing.T) {
 	runMatchSource(t, `namespace main
-abstract class Reader[T any] { public abstract func read(value T) T }
-class TextReader extends Reader[string] { public override func read(value string) string { return value } }
-class Factory[T any] {
+public abstract class Reader[T any] { public abstract func read(value T) T }
+public class TextReader extends Reader[string] { public override func read(value string) string { return value } }
+public class Factory[T any] {
  public static count int = 0
  public static func identity(value T) T { Factory[T].count++; return value }
 }
-class TextFactory extends Factory[string] {}
+public class TextFactory extends Factory[string] {}
 func main() {
  var reader Reader[string] = new TextReader()
  println(reader.read("hello"))
@@ -191,8 +193,8 @@ func main() {
 
 func TestModifierNamesRemainOrdinaryIdentifiers(t *testing.T) {
 	runMatchSource(t, `namespace main
-type Item[T any] struct { value T }
-class Value {
+public type Item[T any] struct { value T }
+public class Value {
  public static int
  public abstract Item[int]
  constructor() { this.static=4;this.abstract=Item[int]{value:7} }
@@ -208,10 +210,10 @@ func TestModifierNamesAsFieldTypes(t *testing.T) {
 type abstract int
 type static int
 type constructor int
-class Value { public static abstract }
-class Other { public abstract static }
-class ConstructorType { public static constructor }
-class Callbacks {
+public class Value { public static abstract }
+public class Other { public abstract static }
+public class ConstructorType { public static constructor }
+public class Callbacks {
  public static func() int
  public abstract func() int
  constructor() { this.static = func() int { return 9 }; this.abstract = func() int { return 10 } }
@@ -227,8 +229,8 @@ func TestStaticImportsAndNullableFields(t *testing.T) {
 	}
 	for name, source := range map[string]string{
 		"library/value.ghi": `namespace library
-class Item {public value string;constructor(value string){this.value=value}}
-abstract class Factory {
+public class Item {public value string;constructor(value string){this.value=value}}
+public abstract class Factory {
  public static item ?Item = nil
  public static func make(value string="imported") Item {return new Item(value)}
 }
@@ -238,7 +240,7 @@ import library.Factory as Maker
 func main(){println(Maker.item==nil);Maker.item=Maker.make();item:=Maker.item;if item!=nil{println(item.value)}}
 `,
 	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(source), 0600); err != nil {
+		if err := fixture.WriteFile(filepath.Join(dir, name), []byte(source), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}

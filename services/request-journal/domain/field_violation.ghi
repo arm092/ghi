@@ -1,0 +1,6 @@
+namespace domain
+
+public type FieldViolation struct {
+	Field string `json:"field"`
+	Code string `json:"code"`
+}

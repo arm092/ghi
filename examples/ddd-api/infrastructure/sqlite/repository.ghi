@@ -14,7 +14,7 @@ func constraintFailure(cause error) bool {
 	return errors.As(cause, &failure) && failure.Code() & 255 == 19
 }
 
-class Repository implements task.Repository {
+public class Repository implements task.Repository {
 	private db * sql.DB
 
 	constructor(path string, migrations string = "") {

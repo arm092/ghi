@@ -3,7 +3,7 @@ package language_test
 import (
 	"context"
 	"ghi/internal/compiler"
-	"os"
+	"ghi/tests/fixture"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -98,7 +98,7 @@ func TestNativeAsynchronousCallbackReportsOriginalExceptionMetadata(t *testing.T
 	dir := t.TempDir()
 	source := `namespace main
 import time "go:time"
-class Failure extends Exception { constructor() { parent("callback failure",73) } }
+public class Failure extends Exception { constructor() { parent("callback failure",73) } }
 func origin() { throw new Failure() }
 func main() {
  time.AfterFunc(time.Millisecond,func() {
@@ -107,7 +107,7 @@ func main() {
  time.Sleep(time.Second)
 }
 `
-	if err := os.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
+	if err := fixture.WriteFile(filepath.Join(dir, "main.ghi"), []byte(source), 0600); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)

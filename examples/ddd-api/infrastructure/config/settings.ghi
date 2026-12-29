@@ -1,0 +1,12 @@
+namespace infrastructure.config
+
+import time "go:time"
+
+public type Settings struct {
+	Address string
+	Database string
+	Migrations string
+	LogLevel string
+	ShutdownTimeout time.Duration
+	RequestTimeout time.Duration
+}

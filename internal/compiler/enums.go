@@ -31,7 +31,7 @@ func extractEnums(filename string, source []byte) ([]byte, []*enumDecl, error) {
 	depth := 0
 	for i := 0; i < len(ts); i++ {
 		t := ts[i]
-		if t.Kind == token.IDENT && (strings.HasPrefix(t.Text, "GhiEnum_") || strings.HasPrefix(t.Text, "ghi_")) {
+		if t.Kind == token.IDENT && (strings.HasPrefix(t.Text, namespaceExportPrefix) || strings.HasPrefix(t.Text, namespaceRefPrefix) || strings.HasPrefix(t.Text, "GhiEnum_") || strings.HasPrefix(t.Text, "ghi_")) {
 			return nil, nil, fmt.Errorf("%s:%d: identifier %s is reserved for the compiler", filename, t.Line, t.Text)
 		}
 		if depth == 0 && t.Kind == token.IDENT && t.Text == "enum" {
@@ -233,7 +233,7 @@ func (p *program) bindEnums() error {
 						}
 					case *ast.SelectorExpr:
 						if id, ok := x.X.(*ast.Ident); ok && id.Obj == nil && !shadow[id.Name] {
-							e = all[imports[id.Name]][x.Sel.Name]
+							e = all[imports[id.Name]][sourceNamespaceName(x.Sel.Name)]
 							qualifier = id
 						}
 					}

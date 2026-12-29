@@ -23,7 +23,7 @@ func decodeUser(response *http.Response) userResponse {
 	return item
 }
 
-func TestUserCRUDAndTaskAssignments(t *testing.T) {
+public func TestUserCRUDAndTaskAssignments(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "linked.db")
 	repository := new sqlite.Repository(path)
 	defer repository.Close()
@@ -92,7 +92,7 @@ func TestUserCRUDAndTaskAssignments(t *testing.T) {
 	requireError(t, send(t, restarted.Client(), "DELETE", restarted.URL + "/api/v1/users/" + person.ID, "", 404), 2002, "not_found")
 }
 
-func TestLegacyTaskMigrationAndDatabaseLinkGuards(t *testing.T) {
+public func TestLegacyTaskMigrationAndDatabaseLinkGuards(t *testing.T) {
 	checkLegacyTaskMigration(t, false)
 	checkLegacyTaskMigration(t, true)
 }

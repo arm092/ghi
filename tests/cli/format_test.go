@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"ghi/internal/compiler"
+	"ghi/tests/fixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,7 +28,7 @@ func TestFormatStdinIsAnAtomicBufferOperation(t *testing.T) {
 	}
 	filename := filepath.Join(dir, "unsaved source.ghi")
 	onDisk := []byte("not the editor buffer")
-	if err := os.WriteFile(filename, onDisk, 0600); err != nil {
+	if err := fixture.WriteFile(filename, onDisk, 0600); err != nil {
 		t.Fatal(err)
 	}
 	source := "namespace main\nfunc main(){println(1)}\n"

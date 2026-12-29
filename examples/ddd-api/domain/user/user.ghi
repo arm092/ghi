@@ -4,22 +4,6 @@ import mail "go:net/mail"
 import strings "go:strings"
 import utf8 "go:unicode/utf8"
 
-class ValidationError extends Exception {
-	constructor(message string) {
-		parent(message, 2001)
-	}
-}
-class NotFoundError extends Exception {
-	constructor(id string) {
-		parent("user " + id + " was not found", 2002)
-	}
-}
-class ConflictError extends Exception {
-	constructor(message string) {
-		parent(message, 2003)
-	}
-}
-
 func normalizedName(name string) string {
 	name = strings.TrimSpace(name)
 	if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 100 {
@@ -44,7 +28,7 @@ func normalizedEmail(email string) string {
 
 	return email
 }
-class User {
+public class User {
 	private id string
 	private name string
 	private email string

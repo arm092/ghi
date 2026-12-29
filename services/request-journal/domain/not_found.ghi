@@ -1,0 +1,7 @@
+namespace domain
+
+public class NotFound extends Exception {
+	constructor() {
+		parent("request not found", 404)
+	}
+}
