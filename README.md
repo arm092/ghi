@@ -515,6 +515,46 @@ import chi "go:github.com/go-chi/chi/v5"
 
 Quoted Ghi namespace imports are not supported. Package identity and installation are described under [Mojave packages](#mojave-packages).
 
+### Naming and file organization
+
+Use the following source conventions. These are project style rules; they do not
+change identifier resolution, visibility or the accepted Ghi 1.x grammar.
+
+| Declaration | Convention | Examples |
+| --- | --- | --- |
+| Source files | `snake_case.ghi` | `user_service.ghi`, `http_server.ghi` |
+| Classes, interfaces, enums and named types | `PascalCase` | `UserService`, `UserRepository`, `Status`, `HTTPServer` |
+| Class methods and fields | `camelCase` | `findByEmail`, `createdAt`, `userID` |
+| Parameters and local variables | `camelCase` | `requestTimeout`, `userID` |
+| Namespace segments | Lowercase | `app.users`, `infrastructure.sqlite` |
+
+Acronyms may retain their conventional spelling, such as `HTTPServer` and
+`userID`. Interface names describe a contract without a mandatory `I` prefix.
+Imported aliases, native Go API members and serialization tags retain their
+required external spelling.
+
+For production source, put one named class, interface, enum or other named type
+in its own file. Derive the filename from the type: `UserService` belongs in
+`user_service.ghi`. Put additional types in separate files. Keep namespace-level
+functions out of type files; place them in function files named for their purpose,
+such as `user_lookup.ghi`. Keep standalone constant declarations in separate
+constant files. Imports and the namespace header accompany whichever declarations
+need them. Tests belong under `tests/`; test-framework entry points and native Go
+interop declarations follow the names required by their external contracts.
+
+The compiler currently permits multiple types and mixed namespace declarations
+in one file and does not require filenames to match types. The organization rules
+above define the style to check with Ghi Quality, rather than additional compiler
+errors. Naming and organization findings are report-only: automatic renaming or
+moving declarations can break imports, callers, reflection and persisted data.
+
+Namespace-level functions in Ghi 1.x still inherit Go's capitalization-based
+export behavior. For an externally callable function, retain its exported spelling,
+such as `config.Load()`. Class member visibility is explicitly controlled by
+`public`, `protected` and `private`. Replacing namespace capitalization with
+explicit visibility requires a separate language change; applying naming fixes
+must not silently change accessibility.
+
 ## Types and collections
 
 Ghi uses static types and Go-style inference: `name := "Ada"`, `var count int = 0`, `const limit = 10`. Primitive types include `bool`, `string`, integer and floating-point types. Arrays, slices, maps, channels, native structs, pointers and function types use Go forms. Comments use `//` or `/* ... */`.
@@ -1091,6 +1131,38 @@ ghi-quality run .
 `run` combines analysis, safe fixes and formatting, then reports remaining findings. `--dry-run` previews the diff without writing. Initial rules cover conservative unused-name checks, directly unreachable statements, empty catch blocks, identical conditions/branches and naming. The initial lint fix replaces a provably unreferenced simple top-level function parameter name with `_`, retaining its argument slot; ambiguous declarations and other findings remain report-only. Formatting delegates to `ghi fmt`.
 
 Optional `quality.json` controls rule severity and exclusions. Warnings are reported without failing CI; configured errors return a nonzero exit status. Use `lint --json` for machine-readable results. Changes are staged before writing, checked against current file contents and applied atomically per file; a later file failure does not roll back earlier successful files. The tool uses syntax evidence, not resolved types or general control-flow analysis. See its README for exact rule limitations and exit codes.
+
+Development builds of Ghi Quality add opt-in checks for the
+[naming and file organization conventions](#naming-and-file-organization).
+The six rules default to `off`; the existing `naming` rule still defaults to a
+warning. To enforce the conventions, use the following `quality.json` and run
+`ghi-quality lint .`. Disable the older rule to avoid duplicate naming reports:
+
+```json
+{
+  "version": 1,
+  "rules": {
+    "naming": {"severity": "off"},
+    "naming_type": {"severity": "error"},
+    "naming_member": {"severity": "error"},
+    "naming_variable": {"severity": "error"},
+    "naming_namespace": {"severity": "error"},
+    "naming_file": {"severity": "error"},
+    "file_organization": {"severity": "error"}
+  }
+}
+```
+
+`naming_type` checks named types, `naming_member` checks class members,
+`naming_variable` checks parameter and local variable names, and
+`naming_namespace` checks namespace segments. `naming_file` checks snake-case
+filenames and the primary type's filename. `file_organization` reports extra
+types, namespace functions next to a type, and standalone constants mixed with
+types or functions in production files. Test files are exempt from production
+organization and type-derived filename matching. These checks report findings
+without renaming symbols or moving files; they preserve exported namespace
+function names and external Go API spelling. They require the newer Quality
+implementation and are not recognized by older binaries.
 
 ## GoLand support
 
