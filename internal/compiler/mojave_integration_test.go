@@ -22,7 +22,7 @@ func mojaveGit(t *testing.T, root string, args ...string) {
 }
 func mojaveLibrary(t *testing.T, source string) string {
 	t.Helper()
-	root := project(t, map[string]string{"library.ghi": source, "tests/broken.ghi": "deliberately invalid package test syntax"})
+	root := project(t, map[string]string{"mojave.json": `{"version":1,"name":"acme.lib","dependencies":{}}`, "library.ghi": source, "tests/broken.ghi": "deliberately invalid package test syntax"})
 	mojaveGit(t, root, "init")
 	mojaveGit(t, root, "add", ".")
 	mojaveGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "library")

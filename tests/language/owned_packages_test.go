@@ -23,6 +23,7 @@ func TestOwnerQualifiedPackages(t *testing.T) {
 		repository := t.TempDir()
 		source := "namespace " + owner + ".migrations\npublic class Migrator { public func owner() string { return \"" + owner + "\" } }\n"
 		writePackageTestFile(t, repository, "migrator.ghi", source)
+		writePackageTestFile(t, repository, "mojave.json", `{"version":1,"name":"`+owner+`/migrations","dependencies":{}}`)
 		// Dependency tests must not enter the consuming application's build.
 		if err := os.Mkdir(filepath.Join(repository, "tests"), 0700); err != nil {
 			t.Fatal(err)

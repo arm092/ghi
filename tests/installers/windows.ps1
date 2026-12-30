@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Installer,
-    [string]$Version = '1.5.0',
-    [string]$MojaveVersion = '0.1.0'
+    [string]$Version = '1.5.1',
+    [string]$MojaveVersion = '1.0.0'
 )
 $ErrorActionPreference = 'Stop'
 $installerPath = (Resolve-Path -LiteralPath $Installer).Path

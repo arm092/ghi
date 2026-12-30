@@ -1,22 +1,22 @@
 {
   "version": 1,
-  "manifestHash": "10fd1450347f5a337aa220b659389aef5b65b31f0ee77a324daff4992b5d726b",
+  "manifestHash": "1b5116570426d0a11af8ee544f628ed26efddff7ca28796fda58ff25ea141e7b",
   "packages": [
     {
       "identity": "arm092/config",
       "namespace": "arm092.config",
       "repository": "https://github.com/arm092/ghi-config.git",
-      "ref": "v0.2.0",
-      "commit": "c317b354f7a70a3af017f4ebefd0e3a8bff64fdb",
-      "integrity": "1d7e616b6194c15f411664cf83254b2b175222a00980694b8e791408ddacbd18"
+      "ref": "v0.2.1",
+      "commit": "79756606eac91f4985601da0602a0b837b270087",
+      "integrity": "34024a628c10e2a5a2d4af3982fc35e15fa4e8fc2ab9a5d1966a7f798755a24c"
     },
     {
       "identity": "arm092/migrations",
       "namespace": "arm092.migrations",
       "repository": "https://github.com/arm092/ghi-migrations.git",
-      "ref": "v0.5.0",
-      "commit": "5c8e8bc59a122258ec4ecc5891bddb34b484e43d",
-      "integrity": "6dc53470fb8ecd183324eb49b7e4f6ca46175dc3214884c18af10baba6258205",
+      "ref": "v0.5.1",
+      "commit": "cb49c6c16cabf38885f8a2ea4e0034a01fc3cbf5",
+      "integrity": "1301cad694bd87f3615c256963a5bfab00e505ba137d435bb132aeb8c9d6f67a",
       "goDependencies": {
         "github.com/go-sql-driver/mysql": "v1.10.1",
         "github.com/jackc/pgx/v5": "v5.11.0",
@@ -27,9 +27,9 @@
       "identity": "arm092/validation",
       "namespace": "arm092.validation",
       "repository": "https://github.com/arm092/ghi-validation.git",
-      "ref": "v0.2.0",
-      "commit": "eabf5fa48ffda02408902d10db83ccd0df4af965",
-      "integrity": "895c62c854ac3a87d1199208bb9f9cffdc58ce04f3b8e6a0ef380d56c24c028c"
+      "ref": "v0.2.1",
+      "commit": "539d34c558fd4658cabdc1e918b157441a22cca1",
+      "integrity": "455e843feb853482df0d3e4b77a4f64ad15e8f43dfcf8f3faf33b5ebd2f80e6b"
     }
   ],
   "go": {

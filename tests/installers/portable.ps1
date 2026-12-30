@@ -1,8 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$Bundle,
     [Parameter(Mandatory)][string]$WorkDir,
-    [string]$Version = '1.5.0',
-    [string]$MojaveVersion = '0.1.0'
+    [string]$Version = '1.5.1',
+    [string]$MojaveVersion = '1.0.0'
 )
 $ErrorActionPreference = 'Stop'
 $bundlePath = (Resolve-Path -LiteralPath $Bundle).Path
