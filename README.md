@@ -6,13 +6,13 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.0.0](https://github.com/arm092/ghi/releases/tag/v1.0.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
+**Current release:** [Ghi v1.1.0](https://github.com/arm092/ghi/releases/tag/v1.1.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
 
 Ghi 1.0 defines the source and tool compatibility contract below. The [examples](examples) provide runnable projects.
 
 **Upgrading from an earlier build**
 
-The original 1.0 and 1.1 builds are now numbered [0.4.0](https://github.com/arm092/ghi/releases/tag/v0.4.0) and [0.5.0](https://github.com/arm092/ghi/releases/tag/v0.5.0). Reinstall the revised 1.0.0 even if your old binary reports the same version. Run `ghi quality --help` to identify the new CLI. Update package versions and follow the [namespace and file rules](#files-namespaces-and-imports).
+The original 1.0 and 1.1 builds are now numbered [0.4.0](https://github.com/arm092/ghi/releases/tag/v0.4.0) and [0.5.0](https://github.com/arm092/ghi/releases/tag/v0.5.0). Earlier downloads may report the same version. Reinstall from the current release and verify the new checksums. Update package versions and follow the [namespace and file rules](#files-namespaces-and-imports).
 
 The language tools and GoLand plugin are released under the [MIT License](LICENSE).
 
@@ -42,7 +42,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.0.0).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.1.0).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.0.0/ghi_v1.0.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.1.0/ghi_v1.1.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -80,7 +80,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. For a previous 1.x build, use `brew update && brew reinstall arm092/ghi/ghi`. For subsequent upgrades use `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.0.0/ghi_v1.0.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.1.0/ghi_v1.1.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -1271,7 +1271,7 @@ From a cloned checkout, use `ghi run examples/hello`. For projects with dependen
 
 ### Published-package service
 
-The [Task API](examples/task-api) is verified with the published **Ghi v1.0.0**, **Mojave v0.1.0** and **arm092/migrations v0.5.0** on Windows amd64. Its lockfile pins the migration package commit and Go dependency checksums. No local package checkout or unpublished compiler is required.
+The [Task API](examples/task-api) targets **Ghi v1.1.0**, **Mojave v0.1.0** and **arm092/migrations v0.5.0** on Windows amd64. Its lockfile pins the migration package commit and Go dependency checksums. No local package checkout or unpublished compiler is required.
 
 ```sh
 cd examples/task-api
@@ -1289,7 +1289,7 @@ For deployment, build with `ghi build -o bin/task-api .`, copy the binary and `s
 ### Standalone Request Journal
 
 [Request Journal](services/request-journal) is an authenticated backend service
-written in Ghi. It uses the published Ghi 1.0.0 compiler, Mojave 0.1.0 and locked
+written in Ghi. It uses the published Ghi 1.1.0 compiler, Mojave 0.1.0 and locked
 `arm092/migrations`, `arm092/validation` and `arm092/config` packages. PostgreSQL
 uses pgx; SQLite remains the default for local development.
 
@@ -1390,7 +1390,7 @@ Set `JOURNAL_PORT` to change host port 8080. Store the database password in your
 deployment secret manager or an untracked `.env` file and keep it when restarting
 the stack. Changing the variable does not rotate credentials in an existing
 PostgreSQL volume. `docker compose down` retains data; deleting the volume deletes
-the database. The Docker build uses the published Ghi 1.0.0 archive and the
+the database. The Docker build uses the published Ghi 1.1.0 archive and the
 committed dependency lock, and the runtime image contains only the service and
 migrations. For SQLite deployments, the same image accepts a writable `/data`
 volume and defaults to `/data/journal.db`.
@@ -1406,6 +1406,10 @@ python tests/docker_smoke.py
 
 The PostgreSQL runner owns a temporary Docker database; the Docker runner owns
 temporary containers and volumes. Both clean up their own resources.
+
+### Ghi 1.1
+
+Ghi 1.1 adds [ghi.test](#testing-and-formatting) for assertions, HTTP requests, fixtures and factories, plus [ghi lint, ghi fix and ghi quality](#linting-and-safe-fixes). Existing Go testing suites continue to work.
 
 ### Ghi 1.0
 
