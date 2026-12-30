@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "manifestHash": "b4cbd58a61d05cc68900c6ceb16b6d6cac636ad2505b6940e9e84a9a3e722d08",
+  "manifestHash": "08ef64269d6b7ba754f1be5d79fb8db5974e843445c21f1250f04d35962e7a21",
   "packages": [
     {
       "identity": "arm092/migrations",
       "namespace": "arm092.migrations",
       "repository": "https://github.com/arm092/ghi-migrations.git",
-      "ref": "v0.4.0",
-      "commit": "63d42058ed9e9051c53ca4da3614ca2bf00ebbf9",
-      "integrity": "e871b0c134a8c058181fc5492c74684ffa0e126f20bede7ddd5f0c8a35ef5459",
+      "ref": "v0.5.0",
+      "commit": "5c8e8bc59a122258ec4ecc5891bddb34b484e43d",
+      "integrity": "6dc53470fb8ecd183324eb49b7e4f6ca46175dc3214884c18af10baba6258205",
       "goDependencies": {
         "github.com/go-sql-driver/mysql": "v1.10.1",
         "github.com/jackc/pgx/v5": "v5.11.0",

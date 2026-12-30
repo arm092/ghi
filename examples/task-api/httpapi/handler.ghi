@@ -1,9 +1,9 @@
-namespace app.httpapi
-
-import app.service
+namespace httpapi
 import json "go:encoding/json"
 import io "go:io"
 import http "go:net/http"
+
+import service
 
 public class Handler {
 	private tasks service.Service

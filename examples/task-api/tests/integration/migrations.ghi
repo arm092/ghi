@@ -1,8 +1,4 @@
 namespace tests.integration
-
-import app.httpapi
-import app.service
-import app.store
 import arm092.migrations.MigrationError
 import arm092.migrations.Migrator
 import sql "go:database/sql"
@@ -10,6 +6,10 @@ import httptest "go:net/http/httptest"
 import os "go:os"
 import filepath "go:path/filepath"
 import testing "go:testing"
+
+import httpapi
+import service
+import store
 
 public func TestMigrationLifecycle(t *testing.T) {
 	directory := t.TempDir()
@@ -29,10 +29,10 @@ public func TestMigrationLifecycle(t *testing.T) {
 	db := sql.Open("sqlite", path)
 	defer db.Close()
 	migrator := new Migrator(db, directory)
-	if migrator.Up() != 0 {
+	if migrator.up() != 0 {
 		t.Fatal("migration was applied twice")
 	}
-	if migrator.Down(1) != 1 || migrator.Up() != 1 {
+	if migrator.down(1) != 1 || migrator.up() != 1 {
 		t.Fatal("rollback and reapply failed")
 	}
 	os.WriteFile(filepath.Join(directory, "002_broken.sql"), []byte("CREATE TABLE incomplete(id INTEGER); INSERT INTO missing VALUES(1);"), 0600)

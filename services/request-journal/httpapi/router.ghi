@@ -1,4 +1,7 @@
 namespace httpapi
+import application.AuthService
+import application.Service
+import domain
 
 import context "go:context"
 import json "go:encoding/json"
@@ -9,9 +12,6 @@ import http "go:net/http"
 import strconv "go:strconv"
 import strings "go:strings"
 import time "go:time"
-import application.AuthService
-import application.Service
-import domain
 
 func decode(w http.ResponseWriter, r *http.Request) Input {
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)

@@ -1,8 +1,8 @@
-namespace app.service
-
-import app.store
+namespace service
 import strings "go:strings"
 import utf8 "go:unicode/utf8"
+
+import store
 
 public class Service {
 	private repository store.Store

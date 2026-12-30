@@ -1,10 +1,10 @@
 namespace storage
+import domain
 
 import context "go:context"
 import sql "go:database/sql"
 import errors "go:errors"
 import time "go:time"
-import domain
 
 public class AuthRepository {
 	private db * sql.DB

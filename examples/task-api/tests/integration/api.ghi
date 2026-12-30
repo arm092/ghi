@@ -1,7 +1,4 @@
 namespace tests.integration
-import app.httpapi
-import app.service
-import app.store
 import json "go:encoding/json"
 import http "go:net/http"
 import httptest "go:net/http/httptest"
@@ -9,6 +6,9 @@ import filepath "go:path/filepath"
 import strings "go:strings"
 
 import testing "go:testing"
+import httpapi
+import service
+import store
 
 public func TestHTTPAndPersistence(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.db")

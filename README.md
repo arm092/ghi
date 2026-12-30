@@ -6,9 +6,13 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.1.0](https://github.com/arm092/ghi/releases/tag/v1.1.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand v0.1.11](https://github.com/arm092/ghi-goland/releases/tag/v0.1.11).
+**Current release:** [Ghi v1.0.0](https://github.com/arm092/ghi/releases/tag/v1.0.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
 
-Ghi 1.0 defines the source and tool compatibility contract below. This source checkout documents the new 1.0 baseline under development; the [examples](examples) provide runnable projects.
+Ghi 1.0 defines the source and tool compatibility contract below. The [examples](examples) provide runnable projects.
+
+**Upgrading from an earlier build**
+
+The original 1.0 and 1.1 builds are now numbered [0.4.0](https://github.com/arm092/ghi/releases/tag/v0.4.0) and [0.5.0](https://github.com/arm092/ghi/releases/tag/v0.5.0). Earlier downloads may report the same version. Reinstall from the current release and verify the new checksums. Update package versions and follow the [namespace and file rules](#files-namespaces-and-imports).
 
 The language tools and GoLand plugin are released under the [MIT License](LICENSE).
 
@@ -38,7 +42,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.1.0).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.0.0).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -53,7 +57,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.1.0/ghi_v1.1.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.0.0/ghi_v1.0.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -74,9 +78,9 @@ brew tap arm092/ghi https://github.com/arm092/ghi
 brew install arm092/ghi/ghi
 ```
 
-The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. Update with `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
+The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. For a previous 1.x build, use `brew update && brew reinstall arm092/ghi/ghi`. For subsequent upgrades use `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.1.0/ghi_v1.1.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.0.0/ghi_v1.0.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -481,13 +485,13 @@ The initial missing-record allocation profile attributed about 10% of allocated 
 
 A separate controlled Ghi before/after comparison used the saved original binary, 30000 requests per sample and five alternating repeats. On 404, median allocation bytes fell from 7002 to 6375 with one client and 7169 to 6541 with 16 (about 9%); approximately five allocations/request were removed. Median throughput increased 5.5% and 1.6% respectively. Successful reads/history saved about one allocation; their timing changes were mixed. These are measured service improvements, not a general exception-runtime speedup. [Before/after samples](tests/performance/results/request-journal-query-before-after.json), [initial allocation profile](tests/performance/results/request-journal-initial-ghi-allocs.txt), [final allocation profile](tests/performance/results/request-journal-final-ghi-allocs.txt), [final CPU profile](tests/performance/results/request-journal-final-ghi-cpu.txt).
 
-Reproduce from a Git checkout containing tag `v1.0.0`, with Go, Git and Python 3 installed:
+Reproduce from a Git checkout containing tag `v0.4.0`, with Go, Git and Python 3 installed:
 
 ```sh
 python benchmarks/request-journal/run.py --requests 10000 --runs 5 --profile --output .work/journal-results.json
 ```
 
-The comparison runner uses the pre-authentication service source from tag `v1.0.0` so its workload matches the independent Go implementation. The current production service additionally checks sessions and scopes SQL by owner; these historical comparison numbers do not measure that extra work. The runner builds both implementations, installs locked Ghi packages, checks Go dependency versions, verifies responses and records binary/source fingerprints. It retains temporary binaries/databases/profiles under `.work/journal-bench-*` for inspection. `--baseline-ghi PATH` compares with a saved instrumented Ghi server; `--scenarios get history missing` restricts the workload. The native `BenchmarkRequestRead` command measures the current authenticated handler.
+The comparison runner uses the compiler and pre-authentication service source from tag `v0.4.0` so its workload matches the independent Go implementation. The current production service additionally checks sessions and scopes SQL by owner; these historical comparison numbers do not measure that extra work. The runner builds both implementations, installs locked Ghi packages, checks Go dependency versions, verifies responses and records binary/source fingerprints. It retains temporary binaries/databases/profiles under `.work/journal-bench-*` for inspection. `--baseline-ghi PATH` compares with a saved instrumented Ghi server; `--scenarios get history missing` restricts the workload. The native `BenchmarkRequestRead` command measures the current authenticated handler.
 
 ## Files, namespaces and imports
 
@@ -518,8 +522,7 @@ Quoted Ghi namespace imports are not supported. Package identity and installatio
 ### Naming and file organization
 
 The compiler enforces source filenames, directory layout and file organization.
-Identifier casing follows the conventions below and can be checked with Ghi
-Quality. Casing does not determine Ghi declaration visibility.
+Identifier casing follows the conventions below. Casing does not determine Ghi declaration visibility.
 
 | Declaration | Convention | Examples |
 | --- | --- | --- |
@@ -715,9 +718,9 @@ func main() {
 - Trailing parameters may have defaults. Required parameters cannot follow optional parameters. Method overloading is not supported.
 - An omitted parent constructor call is allowed when the parent can be initialized without arguments.
 
-### Abstract classes and static members (v1.1.0)
+### Abstract classes and static members (v0.5.0)
 
-Abstract classes and static members are available starting with Ghi 1.1.0.
+Abstract classes and static members are available starting with Ghi 0.5.0.
 
 ```ghi
 abstract class Greeter {
@@ -1048,7 +1051,7 @@ For example, the [DDD API](examples/ddd-api) uses the chi router, SQLite, HTTP c
 Mojave is developed in its own public [repository](https://github.com/arm092/mojave) and has an independent version. A compatible version is included with the compiler. It installs Ghi libraries from Git repositories and Go libraries through the Go toolchain. Run commands in your project directory. `mojave add` creates `mojave.json` automatically if it does not exist; you do not need to create it by hand. Failed dependency resolution does not leave a newly created manifest behind.
 
 ```sh
-mojave add arm092/migrations https://github.com/arm092/ghi-migrations.git v0.2.0
+mojave add arm092/migrations https://github.com/arm092/ghi-migrations.git v0.5.0
 mojave add go:github.com/go-chi/chi/v5@v5.3.2
 mojave install
 mojave update
@@ -1100,7 +1103,7 @@ It demonstrates status and price selection, parenthesized nesting, nullable obje
 
 ## Testing and formatting
 
-Application tests belong in a separate project-root `tests/` directory. Production builds exclude that directory, and production namespaces cannot import test namespaces. Tests use Go's `testing` package through native imports; see the [DDD tests](examples/ddd-api/tests) for unit and integration examples.
+Application tests belong in a separate project-root `tests/` directory. Production builds exclude that directory, and production namespaces cannot import test namespaces. Use `import testing "go:testing"` with functions such as `func TestCreate(t *testing.T)`.
 
 ```sh
 ghi test .
@@ -1156,60 +1159,11 @@ For `Box[string]` with a method `echo(value T) T`, the type index can report:
 
 Ghi 0.2.13 adds the extended expression coverage. Exact field-read expressions such as `box.value` use original UTF-8 ranges and final checked getter types. Field writes and address expressions do not acquire field-read entries. For a Go call returning `(int, error)`, a successful Ghi call has expression type `int`; an error-only call has no value type. Raw declaration/callback signatures keep their authored results. Repeated expressions at different positions remain separate entries. Failed checks return diagnostics without partial types.
 
-### Linting and safe fixes
-
-[Ghi Quality](https://github.com/arm092/ghi-quality) is an independently versioned CLI for linting, safe fixes and canonical formatting. Download its executable from the [quality tool releases](https://github.com/arm092/ghi-quality/releases), and put Ghi v0.2.9+ on `PATH` or set `GHI_QUALITY_GHI` to the compiler's absolute path.
-
-```sh
-ghi-quality lint .
-ghi-quality fix --dry-run .
-ghi-quality format .
-ghi-quality format --check .
-ghi-quality run --dry-run .
-ghi-quality run .
-```
-
-`run` combines analysis, safe fixes and formatting, then reports remaining findings. `--dry-run` previews the diff without writing. Initial rules cover conservative unused-name checks, directly unreachable statements, empty catch blocks, identical conditions/branches and naming. The initial lint fix replaces a provably unreferenced simple top-level function parameter name with `_`, retaining its argument slot; ambiguous declarations and other findings remain report-only. Formatting delegates to `ghi fmt`.
-
-Optional `quality.json` controls rule severity and exclusions. Warnings are reported without failing CI; configured errors return a nonzero exit status. Use `lint --json` for machine-readable results. Changes are staged before writing, checked against current file contents and applied atomically per file; a later file failure does not roll back earlier successful files. The tool uses syntax evidence, not resolved types or general control-flow analysis. See its README for exact rule limitations and exit codes.
-
-Development builds of Ghi Quality add opt-in checks for the
-[naming and file organization conventions](#naming-and-file-organization).
-The six rules default to `off`; the existing `naming` rule still defaults to a
-warning. To enforce the conventions, use the following `quality.json` and run
-`ghi-quality lint .`. Disable the older rule to avoid duplicate naming reports:
-
-```json
-{
-  "version": 1,
-  "rules": {
-    "naming": {"severity": "off"},
-    "naming_type": {"severity": "error"},
-    "naming_member": {"severity": "error"},
-    "naming_variable": {"severity": "error"},
-    "naming_namespace": {"severity": "error"},
-    "naming_file": {"severity": "error"},
-    "file_organization": {"severity": "error"}
-  }
-}
-```
-
-`naming_type` checks named types, `naming_member` checks class members,
-`naming_variable` checks parameter and local variable names, and
-`naming_namespace` checks namespace segments. `naming_file` checks snake-case
-filenames and the primary type's filename. `file_organization` reports extra
-types, namespace functions next to a type, and standalone constants mixed with
-types or functions in production files. Test files are exempt from production
-organization and type-derived filename matching. These checks report findings
-without renaming symbols or moving files; they preserve exported namespace
-function names and external Go API spelling. They require the newer Quality
-implementation and are not recognized by older binaries.
-
 ## GoLand support
 
 The plugin is developed in the separate [ghi-goland repository](https://github.com/arm092/ghi-goland). Find published versions in [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/34508-ghi) under **Settings → Plugins → Marketplace**. New updates require JetBrains review before appearing there.
 
-The [v0.1.11 plugin ZIP](https://github.com/arm092/ghi-goland/releases/tag/v0.1.11) is available on GitHub; download it and use **Settings → Plugins → Install Plugin from Disk**. Configure the compiler path and project directory under **Languages & Frameworks → Ghi**. Check the plugin descriptor's IDE build compatibility before installing into a different GoLand version.
+The [latest plugin ZIP](https://github.com/arm092/ghi-goland/releases/latest) is available on GitHub; download it and use **Settings → Plugins → Install Plugin from Disk**. Configure the compiler path and project directory under **Languages & Frameworks → Ghi**. Check the plugin descriptor's IDE build compatibility before installing into a different GoLand version.
 
 Version v0.1.8 corrects error highlights and console links after Unicode text by converting compiler byte columns to editor positions. It also explains the parentheses requirement for nested ternaries in unsaved buffers. It does not automatically choose a nesting order, since that could change the expression's meaning.
 
@@ -1253,7 +1207,7 @@ From a cloned checkout, use `ghi run examples/hello`. For projects with dependen
 
 ### Published-package service
 
-The [Task API](examples/task-api) is verified with the published **Ghi v0.2.4**, **Mojave v0.1.0** and **arm092/migrations v0.4.0** on Windows amd64. Its lockfile pins the migration package commit and Go dependency checksums. No local package checkout or unpublished compiler is required.
+The [Task API](examples/task-api) targets **Ghi v1.0.0**, **Mojave v0.1.0** and **arm092/migrations v0.5.0** on Windows amd64. Its lockfile pins the migration package commit and Go dependency checksums. No local package checkout or unpublished compiler is required.
 
 ```sh
 cd examples/task-api
@@ -1266,12 +1220,12 @@ The server listens on `127.0.0.1:8080`. `POST /tasks` accepts `{"Title":"Ship Gh
 
 Configuration uses `GHI_TASK_ADDR`, `GHI_TASK_DB` (default `tasks.db`) and `GHI_TASK_MIGRATIONS`. SQL migrations live in `store/migrations/`, including an explicit rollback file. Startup applies pending migrations through the published `Migrator`; replay preserves existing data and checksum mismatches or migration failures stop startup. Tests use temporary databases and cover HTTP behavior, persistence after reopen, migration replay, rollback/reapply, atomic failure and a sanitized storage error response.
 
-For deployment, build with `ghi build -o bin/task-api .`, copy the binary and `store/migrations/`, and set `GHI_TASK_MIGRATIONS` to the deployed SQL directory. The source-tree migration path is only a development default. Use an `.exe` output name on Windows. Rollbacks are explicit maintenance operations through `Migrator.Down`; the example never runs them automatically.
+For deployment, build with `ghi build -o bin/task-api .`, copy the binary and `store/migrations/`, and set `GHI_TASK_MIGRATIONS` to the deployed SQL directory. The source-tree migration path is only a development default. Use an `.exe` output name on Windows. Rollbacks are explicit maintenance operations through `Migrator.down`; the example never runs them automatically.
 
 ### Standalone Request Journal
 
 [Request Journal](services/request-journal) is an authenticated backend service
-written in Ghi. It uses the published Ghi 1.1.0 compiler, Mojave 0.1.0 and locked
+written in Ghi. It uses the published Ghi 1.0.0 compiler, Mojave 0.1.0 and locked
 `arm092/migrations`, `arm092/validation` and `arm092/config` packages. PostgreSQL
 uses pgx; SQLite remains the default for local development.
 
@@ -1372,7 +1326,7 @@ Set `JOURNAL_PORT` to change host port 8080. Store the database password in your
 deployment secret manager or an untracked `.env` file and keep it when restarting
 the stack. Changing the variable does not rotate credentials in an existing
 PostgreSQL volume. `docker compose down` retains data; deleting the volume deletes
-the database. The Docker build uses the published Ghi 1.1.0 archive and the
+the database. The Docker build uses the published Ghi 1.0.0 archive and the
 committed dependency lock, and the runtime image contains only the service and
 migrations. For SQLite deployments, the same image accepts a writable `/data`
 volume and defaults to `/data/journal.db`.

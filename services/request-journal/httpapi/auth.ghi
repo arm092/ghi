@@ -1,14 +1,14 @@
 namespace httpapi
 
+import application.AuthService
+import domain
+
 import json "go:encoding/json"
 import errors "go:errors"
 import io "go:io"
 
 import http "go:net/http"
 import strings "go:strings"
-
-import application.AuthService
-import domain
 
 func decodeCredentials(w http.ResponseWriter, r *http.Request) Credentials {
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)

@@ -1,0 +1,16 @@
+namespace domain
+
+import context "go:context"
+
+public func WithUser(ctx context.Context, id int64) context.Context {
+	return context.WithValue(ctx, principalKey{}, id)
+}
+
+public func UserID(ctx context.Context) int64 {
+	id, ok := ctx.Value(principalKey{}).(int64)
+	if !ok || id < 1 {
+		throw new Unauthorized()
+	}
+
+	return id
+}

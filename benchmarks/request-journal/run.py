@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICE_REF = 'v1.0.0'
+SERVICE_REF = 'v0.4.0'
 spec = importlib.util.spec_from_file_location('http_benchmark', ROOT / 'benchmarks/http-api/run.py')
 helpers = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helpers)
@@ -62,6 +62,12 @@ def main():
         except subprocess.CalledProcessError as error:
             print(error.output, flush=True)
             raise
+    # The historical service predates explicit visibility and strict file layout.
+    compiler_root = work / 'compiler-src'
+    compiler_root.mkdir()
+    archive = subprocess.check_output(['git', 'archive', SERVICE_REF, 'go.mod', 'go.sum', 'cmd/ghi', 'internal'], cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+        files.extractall(compiler_root, filter='data')
     project = work / 'project'
     # Freeze the historical workload to match the unauthenticated Go baseline.
     archive = subprocess.check_output(['git', 'archive', SERVICE_REF, 'services/request-journal'], cwd=ROOT)
@@ -85,7 +91,7 @@ def main():
         fields = line.split()
         if len(fields) == 2:
             assert locked.get(fields[0]) == fields[1], 'dependency mismatch: ' + line
-    run([go, 'build', '-o', binaries['compiler'], './cmd/ghi'])
+    run([go, 'build', '-o', binaries['compiler'], './cmd/ghi'], compiler_root)
     mojave = work / ('mojave' + suffix)
     run([go, 'build', '-o', mojave, 'github.com/arm092/mojave/cmd/mojave'])
     run([mojave, 'install'], project)
@@ -99,7 +105,7 @@ def main():
     print('Built both servers and client:', work, flush=True)
     sources=[*sorted(project.rglob('*.ghi')), *sorted((ROOT/'benchmarks/request-journal').rglob('*.go')), *sorted((ROOT/'benchmarks/http-api/client').glob('*.go')), instrument, Path(__file__).resolve(), project/'mojave.lock', ROOT/'benchmarks/request-journal/go/go.mod', ROOT/'benchmarks/request-journal/go/go.sum']
     source_hashes={('services/request-journal/'+str(p.relative_to(project)) if p.is_relative_to(project) else str(p.relative_to(ROOT))):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources if '.ghi' not in p.relative_to(ROOT).parts}
-    compiler_source_hash=hashlib.sha256(b''.join(str(p.relative_to(ROOT)).encode()+b'\0'+p.read_bytes() for folder in ('cmd/ghi','internal') for p in sorted((ROOT/folder).rglob('*.go')))).hexdigest()
+    compiler_source_hash=hashlib.sha256(b''.join(str(p.relative_to(compiler_root)).encode()+b'\0'+p.read_bytes() for folder in ('cmd/ghi','internal') for p in sorted((compiler_root/folder).rglob('*.go')))).hexdigest()
 
 
     def free_port():

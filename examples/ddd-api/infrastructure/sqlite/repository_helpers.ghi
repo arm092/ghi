@@ -1,0 +1,10 @@
+namespace infrastructure.sqlite
+
+import errors "go:errors"
+import driver "go:modernc.org/sqlite"
+
+func constraintFailure(cause error) bool {
+	var failure * driver.Error
+
+	return errors.As(cause, &failure) && failure.Code() & 255 == 19
+}

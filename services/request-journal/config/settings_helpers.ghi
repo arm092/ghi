@@ -1,0 +1,36 @@
+namespace config
+
+import arm092.config.Env
+import strings "go:strings"
+import time "go:time"
+
+func nonempty(name string, value string) string {
+	if strings.TrimSpace(value) == "" {
+		throw new Exception(name + " must not be empty")
+	}
+
+	return value
+}
+
+public func Load() Settings {
+	env := new Env()
+	settings := Settings{
+		Address: nonempty("JOURNAL_ADDR", env.string("JOURNAL_ADDR", "127.0.0.1:8080")),
+		Database: nonempty("JOURNAL_DB", env.string("JOURNAL_DB", "journal.db")),
+		Driver: env.string("JOURNAL_DB_DRIVER", "sqlite"),
+		Migrations: nonempty("JOURNAL_MIGRATIONS", env.string("JOURNAL_MIGRATIONS", "migrations")),
+		ShutdownTimeout: env.duration("JOURNAL_SHUTDOWN_TIMEOUT", 5 * time.Second),
+		SessionTTL: env.duration("JOURNAL_SESSION_TTL", 24 * time.Hour),
+	}
+	if settings.Driver != "sqlite" && settings.Driver != "postgres" {
+		throw new Exception("JOURNAL_DB_DRIVER must be sqlite or postgres")
+	}
+	if settings.SessionTTL < time.Minute || settings.SessionTTL > 7 * 24 * time.Hour {
+		throw new Exception("JOURNAL_SESSION_TTL must be between 1m and 168h")
+	}
+	if settings.ShutdownTimeout <= 0 {
+		throw new Exception("JOURNAL_SHUTDOWN_TIMEOUT must be positive")
+	}
+
+	return settings
+}

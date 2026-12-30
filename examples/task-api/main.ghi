@@ -1,12 +1,12 @@
 namespace main
-import app.httpapi
-import app.service
-
-import app.store
 import fmt "go:fmt"
 import http "go:net/http"
 import os "go:os"
 import time "go:time"
+import httpapi
+import service
+
+import store
 
 func main() {
 	path := os.Getenv("GHI_TASK_DB")

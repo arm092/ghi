@@ -1,26 +1,15 @@
 namespace storage
 
 import arm092.migrations.Migrator
+import domain
 import context "go:context"
 import sql "go:database/sql"
 import errors "go:errors"
-import _ "go:github.com/jackc/pgx/v5/stdlib"
-import _ "go:modernc.org/sqlite"
+
 import url "go:net/url"
 import filepath "go:path/filepath"
 import strings "go:strings"
 import time "go:time"
-import domain
-
-func rollback(tx *sql.Tx) {
-	try {
-		tx.Rollback()
-	} catch err GoError {
-		if !errors.Is(err.cause, sql.ErrTxDone) {
-			throw err
-		}
-	}
-}
 
 public class Repository {
 	private db * sql.DB
@@ -54,7 +43,7 @@ public class Repository {
 				this.db.Exec("PRAGMA journal_mode = WAL")
 			}
 			migrator := new Migrator(this.db, directory, driver)
-			migrator.Up()
+			migrator.up()
 		} catch err Exception {
 			this.db.Close()
 			throw err
