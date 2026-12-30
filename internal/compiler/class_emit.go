@@ -13,7 +13,14 @@ func (p *program) emitClass(c *classDecl) error {
 	parameters, arguments := c.typeParameters(), c.typeArguments()
 	receiver := "ghiData_" + c.Name + arguments
 	fmt.Fprintf(&out, "package %s\ntype %s%s interface {\n", c.Namespace.GoName, c.Name, parameters)
+	traceType := ""
 	if !c.Interface {
+		for _, f := range c.allFields() {
+			if f.Owner.Namespace == p.Runtime && f.Owner.Name == "Exception" && f.Name == "stackTrace" {
+				traceType = p.runtimeSymbol("StackState", c.File, c.Namespace)
+				out.WriteString("GhiCaptureStack()\n")
+			}
+		}
 		for a := c; a != nil; a = a.Parent {
 			fmt.Fprintf(&out, "GhiIs_%s(%s)\n", a.key(), p.ancestorMarkerParameters(c, a))
 		}
@@ -42,6 +49,9 @@ func (p *program) emitClass(c *classDecl) error {
 	}
 	if !c.Interface {
 		fmt.Fprintf(&out, "type ghiData_%s%s struct {\n", c.Name, parameters)
+		if traceType != "" {
+			fmt.Fprintf(&out, "ghi_trace %s\n", traceType)
+		}
 		for _, f := range c.allFields() {
 			if f.Static {
 				continue
@@ -57,6 +67,14 @@ func (p *program) emitClass(c *classDecl) error {
 				continue
 			}
 			typ := p.typeText(f.Type, f.Owner, c.File, c.Namespace, c)
+			if traceType != "" && f.Owner.Namespace == p.Runtime && f.Owner.Name == "Exception" && f.Name == "stackTrace" {
+				field := "this.F_" + f.Owner.key() + "_" + f.Name
+				fmt.Fprintf(&out, "func (this *%s) GhiCaptureStack() { this.ghi_trace.Capture(&%s) }\n", receiver, field)
+				fmt.Fprintf(&out, "func (this *%s) %s() %s { return this.ghi_trace.Read(&%s) }\n", receiver, fieldGet(f), typ, field)
+				fmt.Fprintf(&out, "func (this *%s) %s(value %s) { this.ghi_trace.Set(&%s,value) }\n", receiver, fieldSet(f), typ, field)
+				fmt.Fprintf(&out, "func (this *%s) %s() *%s { this.ghi_trace.Expose(&%s);return &%s }\n", receiver, fieldRef(f), typ, field, field)
+				continue
+			}
 			fmt.Fprintf(&out, "func (this *%s) %s() %s { return this.F_%s_%s }\n", receiver, fieldGet(f), typ, f.Owner.key(), f.Name)
 			fmt.Fprintf(&out, "func (this *%s) %s(ghi_value %s) { this.F_%s_%s = ghi_value }\n", receiver, fieldSet(f), typ, f.Owner.key(), f.Name)
 			fmt.Fprintf(&out, "func (this *%s) %s() *%s { return &this.F_%s_%s }\n", receiver, fieldRef(f), typ, f.Owner.key(), f.Name)

@@ -17,12 +17,15 @@ import (
 // source metadata remains authoritative for visibility, defaults and ancestry;
 // cached Go declarations supply types without rechecking function bodies.
 type semanticCache struct {
+	bridges map[string]bool
 	keys    map[string]string
 	reused  map[string]bool
 	files   map[string][][]byte
 	helpers []int
 	names   map[string]string
 }
+
+const bridgeFilename = "ghi_source_z.go"
 
 func namespaceDirectory(name string) string {
 	if name == "main" {
@@ -32,7 +35,7 @@ func namespaceDirectory(name string) string {
 }
 
 func (p *program) prepareSemanticCache(cache *buildCache) *semanticCache {
-	s := &semanticCache{keys: map[string]string{}, reused: map[string]bool{}, files: map[string][][]byte{}, names: map[string]string{}}
+	s := &semanticCache{bridges: map[string]bool{}, keys: map[string]string{}, reused: map[string]bool{}, files: map[string][][]byte{}, names: map[string]string{}}
 	// Leaf receiver specialization depends on descendants as well as imports.
 	// A changed inheritance graph invalidates every certificate conservatively.
 	var graph []string
@@ -86,6 +89,9 @@ func (p *program) prepareSemanticCache(cache *buildCache) *semanticCache {
 		}
 		sort.Slice(paths, func(i, j int) bool {
 			index := func(path string) int {
+				if filepath.Base(path) == bridgeFilename {
+					return len(paths)
+				}
 				n, _ := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), "ghi_source_"), ".go"))
 				return n
 			}
@@ -107,6 +113,7 @@ func (p *program) prepareSemanticCache(cache *buildCache) *semanticCache {
 			continue
 		}
 		s.files[ns.Name] = contents
+		s.bridges[ns.Name] = len(paths) > 0 && filepath.Base(paths[len(paths)-1]) == bridgeFilename
 	}
 	for name, display := range old.SpecializedNames {
 		s.names[name] = display
@@ -160,6 +167,7 @@ func (p *program) reuseSemanticNamespaces() {
 			f := ns.Files[i]
 			f.Tree = tree
 			f.Cached = contents[i]
+			f.Bridges = s.bridges[ns.Name] && i == len(trees)-1
 			// Copy: the runtime alias unit is shared across namespaces.
 			u := *f.Unit
 			u.Native = true

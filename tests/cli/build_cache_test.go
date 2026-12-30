@@ -44,7 +44,18 @@ public class Box[T any] {
 import base.Box
 public class Number extends Box[int] { constructor(value int = 4) { parent(value) } }
 `)
-	write("independent/value.ghi", "namespace independent\npublic func Value() int { return 9 }\n")
+	write("independent/reader.ghi", `namespace independent
+class Reader {
+ public func read(n int) int { if n<0 { throw new Exception("cached",9) }; return n }
+}
+`)
+	write("independent/value.ghi", `namespace independent
+public func Value() int {
+ r:=new Reader()
+ try {return r.read(-1)} catch err Exception {return err.code}
+ return 0
+}
+`)
 	main := `namespace main
 import model.Number
 import independent

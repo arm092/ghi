@@ -14,6 +14,7 @@ import (
 )
 
 type sourceFile struct {
+	Bridges                                       bool
 	NamespaceRefs                                 map[string]bool
 	NamespaceName, ExpectedNamespace, RelativeDir string
 	Test                                          bool

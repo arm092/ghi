@@ -44,7 +44,7 @@ func extractEnums(filename string, source []byte) ([]byte, []*enumDecl, error) {
 			}
 			for j := i + 1; j < len(ts) && ts[j].Kind != token.RBRACE; j++ {
 				if ts[j].Kind == token.IDENT {
-					for _, prefix := range []string{"GhiEnum_", "GhiGet_", "GhiSet_", "GhiRef_", "GhiM_", "GhiBody_", "GhiNew_", "GhiInit_", "GhiIs_", "GhiTry", "GhiThrow", "ghiData_", "ghi_"} {
+					for _, prefix := range []string{"GhiEnum_", "GhiGet_", "GhiSet_", "GhiRef_", "GhiM_", "GhiBody_", "GhiNew_", "GhiInit_", "GhiIs_", "GhiCaptureStack", "GhiTry", "GhiThrow", "ghiData_", "ghi_"} {
 						if strings.HasPrefix(ts[j].Text, prefix) {
 							return fail("uses reserved identifier " + ts[j].Text)
 						}

@@ -64,7 +64,7 @@ func ReportPanic() {
 // Cache only immutable frame descriptions, never public mutable StackFrames.
 // Full PC sequences distinguish callers, recursion and inline call sites.
 type stackKey struct { count int; pcs [64]uintptr }
-type deepStackKey struct { count int; pcs [256]uintptr }
+type deepStackKey struct { count int; pcs [512]uintptr }
 type stackFrameData struct { name,file string; line int }
 type frameCache[K comparable] struct {
  mu sync.RWMutex
@@ -74,32 +74,79 @@ type frameCache[K comparable] struct {
 }
 var stackCache = frameCache[stackKey]{entries:make(map[stackKey][]stackFrameData)}
 var deepStackCache = frameCache[deepStackKey]{entries:make(map[deepStackKey][]stackFrameData)}
+// Keep the original PCs until first observation, including across rethrows.
+// A retained pointer to the public slice needs eager updates on later throws.
+type StackState struct {
+ mu sync.Mutex
+ pcs []uintptr
+ exposed bool
+}
+func (state *StackState) Capture(dst *[]StackFrame) {
+ state.mu.Lock()
+ defer state.mu.Unlock()
+ if len(*dst)!=0 || len(state.pcs)!=0 {return}
+ var buf [512]uintptr
+ n:=goruntime.Callers(2,buf[:])
+ if n<len(buf) {
+  state.pcs=append([]uintptr(nil),buf[:n]...)
+ } else {
+  state.pcs=longStack()
+ }
+ if state.exposed || eagerTrace {state.resolve(dst)}
+}
+const eagerTrace=false
+func longStack() []uintptr {
+ for size:=1024;;size*=2 {
+  pcs:=make([]uintptr,size)
+  n:=goruntime.Callers(3,pcs)
+  if n<size {return pcs[:n]}
+ }
+}
+func (state *StackState) resolve(dst *[]StackFrame) {
+ if state.pcs!=nil {
+  *dst=decodeTrace(state.pcs)
+  state.pcs=nil
+ }
+}
+func (state *StackState) Read(dst *[]StackFrame) []StackFrame {
+ state.mu.Lock()
+ defer state.mu.Unlock()
+ state.resolve(dst)
+ return *dst
+}
+func (state *StackState) Expose(dst *[]StackFrame) {
+ state.mu.Lock()
+ defer state.mu.Unlock()
+ state.exposed=true
+ state.resolve(dst)
+}
+func (state *StackState) Set(dst *[]StackFrame,value []StackFrame) {
+ state.mu.Lock()
+ state.pcs=nil
+ *dst=value
+ state.mu.Unlock()
+}
 func CaptureStack() []StackFrame {
- // Capture once into the larger stack-local buffer, then use the smaller
- // cache key for shallow traces. Neither buffer escapes on cache hits.
- var key deepStackKey
- key.count=goruntime.Callers(2,key.pcs[:])
- if key.count<64 {
+ var buf [512]uintptr
+ n:=goruntime.Callers(2,buf[:])
+ if n==len(buf) {return decodeTrace(longStack())}
+ return decodeTrace(buf[:n])
+}
+func decodeTrace(pcs []uintptr) []StackFrame {
+ if len(pcs)<64 {
   var shallow stackKey
-  shallow.count=key.count
-  copy(shallow.pcs[:],key.pcs[:key.count])
+  shallow.count=copy(shallow.pcs[:],pcs)
   return materializeStack(cachedStack(shallow))
  }
- if key.count<len(key.pcs) {
+ if len(pcs)<512 {
+  var key deepStackKey
+  key.count=copy(key.pcs[:],pcs)
   if data,ok:=deepStackCache.load(key);ok {return materializeStack(data)}
-  data:=decodeDeepStack(key)
-  return materializeStack(deepStackCache.store(key,data,16))
+  return materializeStack(deepStackCache.store(key,decodeDeepStack(key),16))
  }
- return captureUncachedStack()
-}
-func captureUncachedStack() []StackFrame {
- // Arbitrarily deep stacks stay complete and bypass both bounded caches.
- pcs:=make([]uintptr,512)
- count:=goruntime.Callers(3,pcs)
- for count==len(pcs) {pcs=make([]uintptr,len(pcs)*2);count=goruntime.Callers(3,pcs)}
- trace:=[]StackFrame{}
- walkStack(pcs[:count],func(name,file string,line int){trace=append(trace,GhiNew_StackFrame(name,file,line))})
- return trace
+ data:=make([]stackFrameData,0,len(pcs))
+ walkStack(pcs,func(name,file string,line int){data=append(data,stackFrameData{name,file,line})})
+ return materializeStack(data)
 }
 // Each trace owns its backing objects. One allocation for all objects avoids
 // a heap allocation per frame without sharing mutable state between throws.
@@ -150,7 +197,7 @@ func decodeStack(key stackKey) []stackFrameData {
  return data
 }
 func decodeDeepStack(key deepStackKey) []stackFrameData {
- data:=[]stackFrameData{}
+ data:=make([]stackFrameData,0,key.count)
  walkStack(key.pcs[:key.count],func(name,file string,line int){data=append(data,stackFrameData{name,file,line})})
  return data
 }
@@ -166,7 +213,7 @@ func walkStack(pcs []uintptr,visit func(string,string,int)) {
    if end:=strings.IndexAny(name[at+1:],".[");end>=0 {symbol,suffix=name[:at+1+end],name[at+1+end:]}
    if display,ok:=specializedNames[symbol];ok {name=display+suffix}
   }
-  if strings.HasSuffix(frame.File,".ghi") && !strings.Contains(frame.File,".ghi-runtime") && !strings.Contains(name,"GhiM_") && !strings.Contains(name,"GhiNew_") && !strings.Contains(name,"GhiGet_") && !strings.Contains(name,"GhiSet_") && !strings.Contains(name,"GhiRef_") && !strings.Contains(name,"GhiStaticRef_") && !strings.Contains(name,".GhiExport_") && !strings.Contains(name,".GhiExportRef_") {
+  if strings.HasSuffix(frame.File,".ghi") && !strings.Contains(frame.File,".ghi-runtime") && !strings.HasSuffix(name,".GhiCaptureStack") && !strings.Contains(name,"GhiM_") && !strings.Contains(name,"GhiNew_") && !strings.Contains(name,"GhiGet_") && !strings.Contains(name,"GhiSet_") && !strings.Contains(name,"GhiRef_") && !strings.Contains(name,"GhiStaticRef_") && !strings.Contains(name,".GhiExport_") && !strings.Contains(name,".GhiExportRef_") {
    if at:=strings.LastIndex(name,".GhiBody_");at>=0 {name=name[:at+1]+strings.Replace(name[at+9:],"_",".",1)}
    name=strings.ReplaceAll(name,"GhiInit_","constructor.")
    name=strings.TrimPrefix(name,"ghi.generated/")
@@ -227,12 +274,11 @@ func RunDefers(stack *[]func()) {
  if value!=nil { panic(value) }
 }
 func Raise(value Exception) any {
- if len(value.GhiGet_6768692e72756e74696d65_Exception_stackTrace())==0 {
-  value.GhiSet_6768692e72756e74696d65_Exception_stackTrace(CaptureStack())
- }
+ value.GhiCaptureStack()
  return raised{value}
 }
 func Throw(value Exception) { panic(Raise(value)) }
+func TryPure(body func(), _ func(Exception), _ func()) { body() }
 func Try(body func(), handler func(Exception), finalizer func()) {
  if finalizer != nil { defer finalizer() }
  if handler != nil {
@@ -262,7 +308,11 @@ func (p *program) addRuntime() error {
 		c.Namespace = ns
 		c.File = file
 	}
-	native, err := parser.ParseFile(p.Fset, filename+".native", runtimeCode, parser.AllErrors|parser.SkipObjectResolution)
+	code := runtimeCode
+	if p.Debug {
+		code = strings.Replace(code, "const eagerTrace=false", "const eagerTrace=true", 1)
+	}
+	native, err := parser.ParseFile(p.Fset, filename+".native", code, parser.AllErrors|parser.SkipObjectResolution)
 	if err != nil {
 		return err
 	}

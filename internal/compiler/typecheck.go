@@ -272,6 +272,7 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 				p.AnalysisInfo = info
 			}
 			if !p.Debug {
+				p.optimizeExceptions(info)
 				p.specializeInheritedReceivers(info)
 				p.specializeTemporaryReceivers(info)
 				p.specializeLeafReceivers(info)

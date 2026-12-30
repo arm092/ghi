@@ -6,7 +6,7 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.4.0](https://github.com/arm092/ghi/releases/tag/v1.4.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
+**Current release:** [Ghi v1.4.1](https://github.com/arm092/ghi/releases/tag/v1.4.1), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
 
 Ghi 1.0 defines the source and tool compatibility contract below. The [examples](examples) provide runnable projects.
 
@@ -43,7 +43,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.4.0).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.4.1).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.4.0/ghi_v1.4.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.4.1/ghi_v1.4.1_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -81,7 +81,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. For a previous 1.x build, use `brew update && brew reinstall arm092/ghi/ghi`. For subsequent upgrades use `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.4.0/ghi_v1.4.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.4.1/ghi_v1.4.1_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -246,6 +246,16 @@ Generic types remain typed Go generics. Classes use generated interfaces and sto
 ## Performance
 
 Ghi uses the Go compiler and runtime, but generated abstractions can add overhead. Performance depends on the workload; compiling to Go does not guarantee identical execution time.
+
+### Exception performance in Ghi 1.4
+
+Ghi records the original call addresses when a trace can be observed. Reading `stackTrace` resolves those addresses to mutable frames once per exception. Repeated reads share the same frame objects on that exception. Independent exceptions never share mutable frames. A bounded cache holds immutable descriptions for 128 short paths and 16 longer paths below 512 addresses. Larger stacks grow as needed. Debug builds populate frames immediately.
+
+For a simple assignment or return in a `try` block, the compiler can prove that a function cannot throw or specialize it to return a second result internally. The latter requires a closed chain of scalar-returning functions with direct tail calls, a fresh exception with a constructor proven not to throw and a catch-all handler that only reads metadata such as `code`, `message` or `typeName`. The normal function remains available for every other caller. Eligible class methods expose an internal result-returning method. A dynamic receiver is checked for that method at the call site, preserving overrides and falling back to ordinary unwinding for implementations without it. This currently covers scalar parameters and results within one namespace. Custom exception constructors may initialize fields and call a verified parent constructor. Arbitrary callbacks, reading the stack, rethrowing, typed catches and `finally` retain ordinary unwinding. The source signature and exception syntax stay the same.
+
+Compare the `Failure` benchmarks (metadata only), `DynamicFailure` (indirect callback) and `Trace` benchmarks (full stack access) separately. The native Go trace fixtures capture and resolve frames. They do not construct mutable Ghi objects. The timings for repeated call sites include cache hits. Benchmark cold and diverse traces separately before drawing conclusions for production.
+
+### Historical measurements
 
 Since v0.2.3, the compiler specializes method and constructor receivers for classes with no descendants in the compiled project. Direct `this` member access can then use a concrete Go pointer, allowing Go to inline calls. Public class types, alias types and virtual dispatch retain their existing semantics. Methods that rebind `this` or take its address keep the original implementation. Debug builds disable this optimization. This optimization is available starting with v0.2.3.
 
@@ -1018,7 +1028,7 @@ func main() {
 | `message` | `string` | Human-readable explanation |
 | `stackTrace` | `[]StackFrame` | Original Ghi function, file and line information |
 
-`Exception(message = "", code = 0)` is directly constructible. The trace is captured at the first throw; rethrowing the same object preserves it. Catches are considered in source order. `finally` runs on normal completion and exception unwinding.
+`Exception(message = "", code = 0)` is directly constructible. The trace identifies the first throw. Rethrowing the same object preserves it even if the first read occurs after the rethrow. Catches are considered in source order. `finally` runs on normal completion and exception unwinding.
 
 Uncaught Ghi exceptions include their concrete type, code, message and original source trace. This metadata is also retained when a native Go library runs a callback on its own goroutine, such as `time.AfterFunc`; Go may additionally print its native panic stack. Synchronous callbacks still propagate exceptions to an enclosing Ghi `catch`.
 

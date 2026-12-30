@@ -44,6 +44,20 @@ func main() {
  if sink != 7 { panic("deep failure checksum") }
  failureVeryDeep(&probe)
  if sink != 7 { panic("very deep failure checksum") }
+ dynamicFailure(&probe)
+ if sink != 7 { panic("dynamic failure checksum") }
+ traceShort(&probe)
+ if sink <= 0 { panic("missing trace") }
+ traceDeep(&probe)
+ if sink < 97 { panic("missing deep frames") }
+ traceVeryDeep(&probe)
+ if sink < 301 { panic("missing very deep frames") }
+ methodFailure(&probe)
+ if sink != 409 {panic("virtual exception checksum")}
+ methodSuccess(&probe)
+ if sink != 3 {panic("virtual success checksum")}
+ measure("MethodFailure", methodFailure)
+ measure("MethodSuccess", methodSuccess)
  measure("Arithmetic", arithmetic)
  measure("Fields", fields)
  measure("Method", method)
@@ -58,5 +72,9 @@ func main() {
  measure("Failure", failure)
  measure("FailureDeep", failureDeep)
  measure("FailureVeryDeep", failureVeryDeep)
+ measure("DynamicFailure", dynamicFailure)
+ measure("TraceShort", traceShort)
+ measure("TraceDeep", traceDeep)
+ measure("TraceVeryDeep", traceVeryDeep)
  measure("HTTP", httpHandler)
 }

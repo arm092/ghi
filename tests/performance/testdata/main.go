@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"testing"
 )
 
@@ -162,5 +163,83 @@ func httpHandler(b *testing.B) {
 		response := httptest.NewRecorder()
 		handler.serve(response, request)
 		sink = response.Code
+	}
+}
+
+var dynamicOperation = maybeFail
+
+func indirectFailure(f func(int) (int, error)) int {
+	value, err := f(-1)
+	if err != nil {
+		return 7
+	}
+	return value
+}
+func dynamicFailure(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		sink = indirectFailure(dynamicOperation)
+	}
+}
+
+// Native full-trace baseline includes PC capture and frame resolution.
+func traceDepth(depth int) []uintptr {
+	if depth > 0 {
+		return traceDepth(depth - 1)
+	}
+	pcs := make([]uintptr, 512)
+	return pcs[:runtime.Callers(1, pcs)]
+}
+func traceFailure(b *testing.B, depth int) {
+	for i := 0; i < b.N; i++ {
+		frames := runtime.CallersFrames(traceDepth(depth))
+		count := 0
+		for {
+			_, more := frames.Next()
+			count++
+			if !more {
+				break
+			}
+		}
+		sink = count
+	}
+}
+func traceShort(b *testing.B)    { traceFailure(b, 0) }
+func traceDeep(b *testing.B)     { traceFailure(b, 96) }
+func traceVeryDeep(b *testing.B) { traceFailure(b, 300) }
+
+type Missing struct {
+	message string
+	code    int
+}
+
+func (e *Missing) Error() string { return e.message }
+
+type Reader interface{ read(int) (int, error) }
+type ChildReader struct{}
+
+func (r *ChildReader) read(n int) (int, error) {
+	if n < 0 {
+		return 0, &Missing{"child", 409}
+	}
+	return n + 1, nil
+}
+
+var reader Reader = &ChildReader{}
+
+func readValue(r Reader, n int) int {
+	value, err := r.read(n)
+	if err != nil {
+		return err.(*Missing).code
+	}
+	return value
+}
+func methodFailure(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		sink = readValue(reader, -1)
+	}
+}
+func methodSuccess(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		sink = readValue(reader, 2)
 	}
 }

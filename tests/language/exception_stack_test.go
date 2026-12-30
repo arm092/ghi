@@ -42,7 +42,7 @@ func main() {
  custom := new Exception()
  custom.stackTrace = []StackFrame{new StackFrame("custom", "custom.ghi", 123)}
  try { throw custom } catch err Exception { println(err.stackTrace[0].functionName, err.stackTrace[0].line) }
- for _, depth := range []int{60, 64, 96, 180, 256, 400} {
+ for _, depth := range []int{60, 64, 96, 180, 256, 400, 512, 1100} {
   trace := captureDeep(depth).stackTrace
   count := 0
   for _, frame := range trace { if frame.functionName == "main.deep" { count++ } }
@@ -64,6 +64,15 @@ func main() {
   if count != 65 { panic("wrong deep cached depth") }
   err.stackTrace[0].functionName = "edited"
   if err.stackTrace[1].functionName == "edited" { panic("aliased frames") }
+ }
+ shared := captureDeep(96)
+ reads := make(chan StackFrame, 16)
+ for i := 0; i < 16; i++ {
+  go func() { reads <- shared.stackTrace[0] }()
+ }
+ head := <-reads
+ for i := 1; i < 16; i++ {
+  if <-reads != head { panic("concurrent readers saw different frames") }
  }
  done := make(chan int, 16)
  for worker := 0; worker < 16; worker++ {

@@ -161,6 +161,9 @@ func (p *program) generate(ctx context.Context, dir, goPath string) error {
 		for index, file := range ns.Files {
 			var buf bytes.Buffer
 			name := fmt.Sprintf("ghi_source_%d.go", index)
+			if file.Bridges {
+				name = bridgeFilename
+			}
 			if file.Cached != nil {
 				if err := os.WriteFile(filepath.Join(target, name), file.Cached, 0644); err != nil {
 					return err

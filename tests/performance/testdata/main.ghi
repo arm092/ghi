@@ -100,3 +100,35 @@ func httpHandler(b *testing.B) {
   sink = response.Code
  }
 }
+
+// Taking an arbitrary callback prevents static selection of the result path.
+var dynamicOperation = maybeFail
+
+func indirectFailure(f func(int) int) int {
+ try { return f(-1) } catch err Exception { return err.code }
+ return 0
+}
+func dynamicFailure(b *testing.B) {
+ for i := 0; i < b.N; i++ { sink = indirectFailure(dynamicOperation) }
+}
+func traceFailure(b *testing.B, depth int) {
+ for i := 0; i < b.N; i++ {
+  try { sink = deepFailure(depth) } catch err Exception {
+   sink = len(err.stackTrace)
+  }
+ }
+}
+func traceShort(b *testing.B) { traceFailure(b, 0) }
+func traceDeep(b *testing.B) { traceFailure(b, 96) }
+func traceVeryDeep(b *testing.B) { traceFailure(b, 300) }
+
+class Missing extends Exception {constructor(message string,code int=404){parent(message,code)}}
+class Reader {public func read(n int) int {if n<0{throw new Missing("missing")};return n}}
+class ChildReader extends Reader {public override func read(n int) int {if n<0{throw new Missing("child",409)};return n+1}}
+var reader Reader = new ChildReader()
+func readValue(r Reader,n int) int {
+ try {return r.read(n)} catch e Exception {return e.code}
+ return 0
+}
+func methodFailure(b *testing.B) {for i:=0;i<b.N;i++ {sink=readValue(reader,-1)}}
+func methodSuccess(b *testing.B) {for i:=0;i<b.N;i++ {sink=readValue(reader,2)}}
