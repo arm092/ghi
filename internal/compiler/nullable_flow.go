@@ -47,7 +47,7 @@ func (f *nullableFlow) markChecked(star *ast.StarExpr) {
 }
 
 func (f *nullableFlow) require(expr ast.Expr, expected types.Type, proof nullProof) ast.Expr {
-	if !f.program.needsInitialization(expected) || !f.optional(expr) || !proof[f.object(expr)] {
+	if !(f.program.needsInitialization(expected) || basicScalar(expected)) || !f.optional(expr) || !proof[f.object(expr)] {
 		return expr
 	}
 	ptr := types.Unalias(f.info.TypeOf(expr)).(*types.Pointer)
@@ -71,7 +71,7 @@ func (f *nullableFlow) optional(expr ast.Expr) bool {
 		return false
 	}
 	ptr, ok := types.Unalias(typ).(*types.Pointer)
-	return ok && f.program.needsInitialization(ptr.Elem())
+	return ok && (f.program.needsInitialization(ptr.Elem()) || f.program.NullableOrigins[typ] && basicScalar(ptr.Elem()))
 }
 func (f *nullableFlow) assume(expr ast.Expr, truth bool, proof nullProof) nullProof {
 	result := proof.clone()
@@ -142,6 +142,10 @@ func (f *nullableFlow) expression(expr ast.Expr, proof nullProof) {
 			right = f.assume(e.X, false, proof)
 		}
 		f.expression(e.Y, right)
+		if e.Op != token.EQL && e.Op != token.NEQ {
+			e.X = f.narrowScalar(e.X, proof)
+			e.Y = f.narrowScalar(e.Y, right)
+		}
 	case *ast.CallExpr:
 		f.expression(e.Fun, proof)
 		for i, arg := range e.Args {
@@ -154,6 +158,9 @@ func (f *nullableFlow) expression(expr ast.Expr, proof nullProof) {
 		f.expression(e.X, proof)
 	case *ast.UnaryExpr:
 		f.expression(e.X, proof)
+		if e.Op != token.AND {
+			e.X = f.narrowScalar(e.X, proof)
+		}
 	case *ast.StarExpr:
 		if f.optional(e.X) && proof[f.object(e.X)] {
 			f.markChecked(e)
@@ -280,6 +287,7 @@ func (f *nullableFlow) statement(statement ast.Stmt, proof nullProof) nullProof 
 	case *ast.IfStmt:
 		proof = f.statement(s.Init, proof)
 		f.expression(s.Cond, proof)
+		s.Cond = f.narrowScalar(s.Cond, proof)
 		yes := f.block(s.Body, f.assume(s.Cond, true, proof))
 		no := f.statement(s.Else, f.assume(s.Cond, false, proof))
 		if blockTerminates(s.Body.List) {
@@ -443,4 +451,19 @@ func (p *program) narrowNullable(info *types.Info) bool {
 		}
 	}
 	return changed
+}
+
+func basicScalar(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	b, ok := types.Unalias(t).(*types.Basic)
+	return ok && b.Info()&(types.IsBoolean|types.IsString|types.IsNumeric) != 0 && b.Info()&types.IsUntyped == 0
+}
+func (f *nullableFlow) narrowScalar(e ast.Expr, proof nullProof) ast.Expr {
+	if e != nil && f.optional(e) && proof[f.object(e)] && basicScalar(types.Unalias(f.info.TypeOf(e)).(*types.Pointer).Elem()) {
+		f.changed = true
+		return f.checked(e)
+	}
+	return e
 }

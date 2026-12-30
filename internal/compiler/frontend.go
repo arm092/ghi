@@ -257,6 +257,10 @@ func extractExtensions(fset *token.FileSet, filename string, source []byte, cove
 	if err != nil {
 		return nil, nil, err
 	}
+	source, err = normalizeOptionalOps(filename, source, mapping)
+	if err != nil {
+		return nil, nil, err
+	}
 	source, err = normalizeNamed(filename, source, mapping)
 	if err != nil {
 		return nil, nil, err

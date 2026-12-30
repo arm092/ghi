@@ -96,12 +96,34 @@ func scanFormatTokens(filename string, source []byte) ([]formatToken, error) {
 		if end < start || end > len(source) {
 			return nil, fmt.Errorf("%s: invalid token", filename)
 		}
+		if literal == "?" && len(result) > 0 && result[len(result)-1].end == start && result[len(result)-1].text == "?" {
+			result[len(result)-1].text = "??"
+			result[len(result)-1].end = end
+			continue
+		}
+		if len(result) > 0 && result[len(result)-1].end == start {
+			prev := &result[len(result)-1]
+			if prev.text == "?" && kind == token.PERIOD || prev.text == "??" && kind == token.ASSIGN {
+				prev.text += string(source[start:end])
+				prev.end = end
+				continue
+			}
+		}
 		result = append(result, formatToken{kind: kind, text: string(source[start:end]), start: start, end: end})
 	}
 	return result, first
 }
 
 func formatSpace(previous, current formatToken) bool {
+	if previous.kind == token.RBRACK && current.text == "?" && !current.ternary {
+		return false
+	}
+	if current.text == "?." || previous.text == "?." {
+		return false
+	}
+	if previous.text == "??" || previous.text == "??=" {
+		return true
+	}
 	if previous.ternary || current.ternary {
 		return true
 	}
@@ -118,7 +140,7 @@ func formatSpace(previous, current formatToken) bool {
 	case token.COMMA, token.SEMICOLON, token.PERIOD, token.COLON, token.RPAREN, token.RBRACK:
 		return false
 	case token.LPAREN:
-		if previous.kind == token.DEFINE || previous.kind == token.ASSIGN || previous.kind == token.COMMA || previous.kind == token.RETURN {
+		if previous.kind == token.ADD || previous.kind == token.SUB || previous.kind == token.DEFINE || previous.kind == token.ASSIGN || previous.kind == token.COMMA || previous.kind == token.RETURN {
 			return true
 		}
 		switch previous.kind {

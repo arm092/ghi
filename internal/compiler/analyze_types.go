@@ -335,6 +335,8 @@ func sameExpressionTokens(source, printed []byte) bool {
 		normalizeNullable,
 		func(name string, data []byte) ([]byte, error) { return normalizeTernaries(name, data) },
 		func(name string, data []byte) ([]byte, error) { return normalizeMatches(name, data) },
+		func(name string, data []byte) ([]byte, error) { return normalizeOptionalOps(name, data, nil) },
+		func(name string, data []byte) ([]byte, error) { return normalizeNamed(name, data, nil) },
 		func(name string, data []byte) ([]byte, error) { return normalizeArrows(name, data) },
 	} {
 		source, err = normalize("source", source)
@@ -433,7 +435,7 @@ func (p *program) analysisType(typ types.Type, file *sourceFile, ns *namespace) 
 		case *types.Alias:
 			nullablePointers(types.Unalias(value))
 		case *types.Pointer:
-			if p.classType(value.Elem()) != nil {
+			if p.classType(value.Elem()) != nil || p.NullableOrigins[value] && basicScalar(value.Elem()) {
 				original := types.TypeString(value, qualify)
 				pattern := regexp.MustCompile(regexp.QuoteMeta(original) + `($|[^\pL\pN_])`)
 				text = pattern.ReplaceAllStringFunc(text, func(match string) string {

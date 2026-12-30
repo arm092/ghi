@@ -12,7 +12,7 @@ func (p *program) isTernaryFunction(fn *ast.FuncLit) bool {
 		return true
 	}
 	if fn.Type.Results != nil && len(fn.Type.Results.List) == 1 {
-		if id, ok := fn.Type.Results.List[0].Type.(*ast.Ident); ok && id.Name == ternaryResultMarker {
+		if id, ok := fn.Type.Results.List[0].Type.(*ast.Ident); ok && (id.Name == ternaryResultMarker || id.Name == "ghi_optional_result") {
 			if p.TernaryFunctions == nil {
 				p.TernaryFunctions = map[*ast.FuncLit]bool{}
 			}
@@ -38,7 +38,7 @@ func (p *program) lowerMatchResults(info *types.Info) bool {
 					return true
 				}
 				marker, ok := fn.Type.Results.List[0].Type.(*ast.Ident)
-				if !ok || (marker.Name != matchResultMarker && marker.Name != ternaryResultMarker) {
+				if !ok || (marker.Name != matchResultMarker && marker.Name != ternaryResultMarker && marker.Name != "ghi_optional_result") {
 					return true
 				}
 				p.isTernaryFunction(fn)
@@ -91,7 +91,7 @@ func (p *program) lowerMatchResults(info *types.Info) bool {
 							}
 						} else if types.AssignableTo(result, typ) && !types.AssignableTo(typ, result) {
 							result = typ
-						} else if ptr, ok := types.Unalias(typ).(*types.Pointer); ok && p.needsInitialization(ptr.Elem()) && types.AssignableTo(result, ptr.Elem()) {
+						} else if ptr, ok := types.Unalias(typ).(*types.Pointer); ok && (p.needsInitialization(ptr.Elem()) || p.NullableOrigins[typ] && basicScalar(ptr.Elem())) && types.AssignableTo(result, ptr.Elem()) {
 							result = typ
 						}
 					}
@@ -101,7 +101,7 @@ func (p *program) lowerMatchResults(info *types.Info) bool {
 					return true
 				}
 				result = types.Default(result)
-				if hasNil && p.needsInitialization(result) {
+				if hasNil && (p.needsInitialization(result) || basicScalar(result)) {
 					result = types.NewPointer(result)
 				}
 				expr, err := parser.ParseExpr(types.TypeString(result, func(pkg *types.Package) string {
@@ -112,6 +112,9 @@ func (p *program) lowerMatchResults(info *types.Info) bool {
 				}))
 				if err != nil {
 					return true
+				}
+				if star, ok := expr.(*ast.StarExpr); ok && (hasNil || p.NullableOrigins[result]) {
+					file.Unit.NullableTypes[star] = true
 				}
 				fn.Type.Results.List[0].Type = expr
 				changed = true
@@ -127,8 +130,11 @@ func (p *program) unresolvedMatch() error {
 	for _, ns := range p.Ordered {
 		for _, file := range ns.Files {
 			ast.Inspect(file.Tree, func(n ast.Node) bool {
-				if id, ok := n.(*ast.Ident); ok && (id.Name == matchResultMarker || id.Name == ternaryResultMarker) && failure == nil {
+				if id, ok := n.(*ast.Ident); ok && (id.Name == matchResultMarker || id.Name == ternaryResultMarker || id.Name == "ghi_optional_result") && failure == nil {
 					kind := "match"
+					if id.Name == "ghi_optional_result" {
+						kind = "safe selector"
+					}
 					if id.Name == ternaryResultMarker {
 						kind = "ternary"
 					}

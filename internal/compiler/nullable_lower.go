@@ -77,7 +77,7 @@ func (p *program) boxNullable(info *types.Info) bool {
 				}
 				target := ptr.Elem()
 				actual := info.TypeOf(value)
-				if !p.needsInitialization(target) || !p.needsInitialization(actual) || !types.AssignableTo(actual, target) {
+				if actual == nil || !types.AssignableTo(actual, target) || !(p.NullableOrigins[expected] && basicScalar(target) || p.needsInitialization(target) && p.needsInitialization(actual)) {
 					return value
 				}
 				fun, _ := parser.ParseExpr(p.runtimeSymbol("Some", file, ns))

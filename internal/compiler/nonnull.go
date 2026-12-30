@@ -58,7 +58,7 @@ func (p *program) validateNonNull(info *types.Info) error {
 					reject(n, "nullable iteration requires a stable nil check")
 				}
 			case *ast.StarExpr:
-				if info.Types[n].IsValue() && p.needsInitialization(info.TypeOf(n)) && !p.CheckedDereferences[n] {
+				if info.Types[n].IsValue() && (p.needsInitialization(info.TypeOf(n)) || p.NullableOrigins[info.TypeOf(n.X)] && basicScalar(info.TypeOf(n))) && !p.CheckedDereferences[n] {
 					reject(n, "nullable dereference requires a stable nil check")
 				}
 			case *ast.FuncDecl:

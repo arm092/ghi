@@ -191,6 +191,9 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 		_ = loader.prefetch(p)
 	}
 	external := importer.ForCompiler(p.Fset, "gc", loader.open)
+	if _, err := p.lowerCoalesceAssignments(); err != nil {
+		return err
+	}
 	if _, err := p.rewrite(nil); err != nil {
 		return err
 	}

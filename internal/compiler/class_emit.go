@@ -108,6 +108,8 @@ func (p *program) emitClass(c *classDecl) error {
 	if err != nil {
 		return fmt.Errorf("generate class %s: %w", c.Name, err)
 	}
+	// Keep nullable scalar origins on the separately parsed dispatch signatures.
+	c.recordOptionalSignatures(parsed)
 	// Generated forwarding calls implement raw method/constructor signatures;
 	// only the user's call site applies the trailing-error bridge.
 	ast.Inspect(parsed, func(node ast.Node) bool {
@@ -221,4 +223,52 @@ func (p *program) prepareConstructor(c *classDecl) error {
 		fn.Node.Body.List = append([]ast.Stmt{&ast.ExprStmt{X: call}}, fn.Node.Body.List...)
 	}
 	return nil
+}
+
+func (c *classDecl) recordOptionalSignatures(tree *ast.File) {
+	ast.Inspect(tree, func(n ast.Node) bool {
+		var name string
+		var sig *ast.FuncType
+		switch x := n.(type) {
+		case *ast.FuncDecl:
+			name = x.Name.Name
+			sig = x.Type
+		case *ast.Field:
+			if len(x.Names) == 1 {
+				name = x.Names[0].Name
+				sig, _ = x.Type.(*ast.FuncType)
+			}
+		}
+		if sig == nil {
+			return true
+		}
+		var fn *functionDecl
+		if name == "GhiNew_"+c.Name {
+			fn = c.Constructor
+		} else if strings.HasPrefix(name, "GhiM_") {
+			fn = c.method(strings.TrimPrefix(name, "GhiM_"))
+		}
+		if fn == nil {
+			return true
+		}
+		record := func(orig, target *ast.FieldList) {
+			if orig == nil || target == nil {
+				return
+			}
+			offset := len(orig.List) - len(target.List)
+			if offset < 0 {
+				return
+			}
+			for i, f := range target.List {
+				if star, ok := orig.List[i+offset].Type.(*ast.StarExpr); ok && fn.Owner.File.Unit.NullableTypes[star] {
+					if generated, ok := f.Type.(*ast.StarExpr); ok {
+						c.File.Unit.NullableTypes[generated] = true
+					}
+				}
+			}
+		}
+		record(fn.Node.Type.Params, sig.Params)
+		record(fn.Node.Type.Results, sig.Results)
+		return true
+	})
 }

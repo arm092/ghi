@@ -19,6 +19,12 @@ func normalizeNullable(filename string, source []byte) ([]byte, error) {
 		return nil, err
 	}
 	ternaryOffsets := map[int]bool{}
+	for i, t := range ts {
+		if optionalOperator(t) && i > 0 && i+1 < len(ts) && formatEndsStatement(ts[i-1]) && ts[i+1].kind != token.SEMICOLON && ts[i+1].kind != token.EOF && !(t.text == "??" && i > 1 && ts[i-2].kind == token.VAR) {
+			ternaryOffsets[t.start] = true
+			ternaryOffsets[t.start+1] = true
+		}
+	}
 	for q := range pairs {
 		ternaryOffsets[ts[q].start] = true
 	}

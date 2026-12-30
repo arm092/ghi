@@ -15,11 +15,13 @@ func (p *program) lowerClassMaps(info *types.Info) bool {
 	// uses, inference and container element access. Do not use types.Identical:
 	// the backend intentionally has the same representation for ?T and *T.
 	nullableTypes := map[types.Type]bool{}
+	p.NullableOrigins = nullableTypes
 	nativePointers := map[types.Type]bool{}
 	getters := map[string]*fieldDecl{}
 	for _, class := range p.classes() {
 		for _, field := range class.Fields {
 			getters[fieldGet(field)] = field
+			getters[fieldSet(field)] = field
 		}
 	}
 	var fieldOrigin func(ast.Expr, ast.Expr, *unit)
@@ -105,6 +107,9 @@ func (p *program) lowerClassMaps(info *types.Info) bool {
 						name = node.Names[0].Name
 						signature, _ = node.Type.(*ast.FuncType)
 					}
+				}
+				if field := getters[name]; field != nil && name == fieldSet(field) && signature != nil && signature.Params != nil && len(signature.Params.List) == 1 {
+					fieldOrigin(field.Type, signature.Params.List[0].Type, field.Owner.File.Unit)
 				}
 				if field := getters[name]; field != nil && signature != nil && signature.Results != nil && len(signature.Results.List) == 1 {
 					fieldOrigin(field.Type, signature.Results.List[0].Type, field.Owner.File.Unit)
@@ -247,7 +252,9 @@ func (p *program) lowerClassMaps(info *types.Info) bool {
 						right, rok := info.TypeOf(binary.Y).(*types.Pointer)
 						name := ""
 						if lok && rok {
-							if _, generic := types.Unalias(left.Elem()).(*types.TypeParam); generic {
+							if nullableTypes[left] && nullableTypes[right] && basicScalar(left.Elem()) && types.Identical(left.Elem(), right.Elem()) {
+								name = "Equal"
+							} else if _, generic := types.Unalias(left.Elem()).(*types.TypeParam); generic {
 								if types.Identical(left.Elem(), right.Elem()) && nullableTypes[left] && nullableTypes[right] {
 									name = "NullableEqual"
 								}

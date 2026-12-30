@@ -33,6 +33,7 @@ type namespace struct {
 }
 
 type program struct {
+	NullableOrigins     map[types.Type]bool
 	AnalysisInfo        *types.Info
 	AnalysisFieldReads  map[*ast.SelectorExpr]ast.Expr
 	AnalysisCalls       map[*ast.CallExpr]*ast.CallExpr
