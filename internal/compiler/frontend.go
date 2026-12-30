@@ -39,6 +39,7 @@ type functionDecl struct {
 	Node             *ast.FuncDecl
 	Defaults         map[int]ast.Expr
 	Visibility       string
+	MethodParams     *ast.FieldList
 	Override         bool
 	Final            bool
 	Static           bool
@@ -249,6 +250,7 @@ func extractExtensions(fset *token.FileSet, filename string, source []byte, cove
 	// Source origins serve diagnostics as well as optional coverage. Storage
 	// is allocated lazily when a width-changing rewrite actually occurs.
 	mapping := &coverageSourceMap{}
+	source = normalizeMapMethod(source, tokens, mapping)
 	source, err = normalizeTernaries(filename, source, mapping)
 	if err != nil {
 		return nil, nil, err
@@ -466,6 +468,18 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 			}
 			names[name] = true
 			i++
+			methodParams := ""
+			if tokens[i].Kind == token.LBRACK {
+				if class.Interface || abstract || override || name == "constructor" {
+					return fmt.Errorf("%s:%d: generic methods require a concrete non-overriding method", filename, first.Line)
+				}
+				endParams, e := match(filename, tokens, i, token.LBRACK, token.RBRACK)
+				if e != nil {
+					return e
+				}
+				methodParams = string(source[tokens[i].Start:tokens[endParams].End])
+				i = endParams + 1
+			}
 			if tokens[i].Kind != token.LPAREN {
 				return fmt.Errorf("%s:%d: expected parameter list", filename, first.Line)
 			}
@@ -507,9 +521,20 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 				tail = string(source[resultStart:tokens[bodyEnd].End])
 				i = bodyEnd + 1
 			}
-			fn, err := parseFunction(fset, filename, name, parameters, tail, first.Line)
+			fn, err := parseFunction(fset, filename, name+methodParams, parameters, tail, first.Line)
 			if err != nil {
 				return err
+			}
+			fn.Name = name
+			fn.MethodParams = fn.Node.Type.TypeParams
+			if fn.MethodParams != nil {
+				for _, param := range classParameterNames(&classDecl{TypeParams: fn.MethodParams}) {
+					for _, outer := range classParameterNames(class) {
+						if param == outer {
+							return fmt.Errorf("%s:%d: method type parameter %s shadows class type parameter", filename, first.Line, param)
+						}
+					}
+				}
 			}
 			// Parameter types live in a separately parsed function fragment. Keep
 			// their physical byte origins before class lowering rewrites its header.

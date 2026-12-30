@@ -273,6 +273,7 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 			}
 			if !p.Debug {
 				p.specializeInheritedReceivers(info)
+				p.specializeTemporaryReceivers(info)
 				p.specializeLeafReceivers(info)
 			}
 			return nil

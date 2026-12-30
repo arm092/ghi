@@ -1,0 +1,13 @@
+namespace collections
+
+public class Batch[T any] {
+	constructor(protected readonly items []T) {}
+	public func map[R any](transform func(T) R) []R {
+		output := make([]R, 0, len(this.items))
+		for _, item := range this.items {
+			output = append(output, transform(item))
+		}
+
+		return output
+	}
+}

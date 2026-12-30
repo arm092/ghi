@@ -1,0 +1,7 @@
+namespace main
+final class User {
+	constructor(public readonly id int, public code ?int = nil) {}
+	public final func key() int {
+		return this.code ?? this.id
+	}
+}

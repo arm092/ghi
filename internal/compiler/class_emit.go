@@ -159,6 +159,9 @@ func (p *program) emitClass(c *classDecl) error {
 				return err
 			}
 			m.Node.Type.TypeParams = prototype.Decls[0].(*ast.FuncDecl).Type.TypeParams
+			if m.MethodParams != nil {
+				m.Node.Type.TypeParams.List = append(m.Node.Type.TypeParams.List, m.MethodParams.List...)
+			}
 		}
 		if !m.Static {
 			m.Node.Type.Params.List = append([]*ast.Field{{Names: []*ast.Ident{ast.NewIdent("this")}, Type: thisType}}, m.Node.Type.Params.List...)

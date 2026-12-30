@@ -1,0 +1,15 @@
+namespace main
+
+import fmt "go:fmt"
+import users.Directory
+import users.User
+
+func main() {
+	user := new User(name: "Ada", id: 1)
+	user.nickname ??= "A"
+	directory := new Directory([]?User{
+		user,
+		nil,
+	})
+	fmt.Println(directory.labels(prefix: "@"))
+}

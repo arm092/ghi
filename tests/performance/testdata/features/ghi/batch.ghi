@@ -1,0 +1,12 @@
+namespace main
+class Batch[T any] {
+	constructor(private readonly items []T) {}
+	public func map[R any](f func(T) R) []R {
+		out := make([]R, 0, len(this.items))
+		for _, v := range this.items {
+			out = append(out, f(v))
+		}
+
+		return out
+	}
+}

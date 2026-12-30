@@ -1,0 +1,22 @@
+namespace tests
+
+import ghi.test
+import users.Directory
+import users.User
+
+func TestLabels(t *test.T) {
+	user := new User(id: 1, name: "Ada")
+	directory := new Directory([]?User{
+		user,
+		nil,
+	})
+	test.Equal(t, []string{
+		"Ada",
+		"Guest",
+	}, directory.labels())
+	user.nickname ??= ""
+	test.Equal(t, []string{
+		"@",
+		"Guest",
+	}, directory.labels(prefix: "@"))
+}

@@ -93,7 +93,7 @@ func (c *classDecl) allMethods() []*functionDecl {
 		result = append(result, c.Parent.allMethods()...)
 	}
 	for _, m := range c.Methods {
-		if m.Static {
+		if m.Static || m.MethodParams != nil {
 			continue
 		}
 		replaced := false
@@ -401,6 +401,9 @@ func (p *program) prepareClasses() error {
 				return fmt.Errorf("%s: %s.%s: override requires an accessible parent method", p.Fset.Position(method.Node.Pos()), c.Name, method.Name)
 			}
 			if base != nil {
+				if base.MethodParams != nil || method.MethodParams != nil {
+					return fmt.Errorf("%s: generic methods cannot override or hide inherited methods", p.Fset.Position(method.Node.Pos()))
+				}
 				if base.Final {
 					return fmt.Errorf("%s: cannot override final method %s", p.Fset.Position(method.Node.Pos()), method.Name)
 				}
@@ -436,7 +439,7 @@ func (p *program) prepareClasses() error {
 		for _, iface := range c.Interfaces {
 			for _, requirement := range iface.Methods {
 				method := c.method(requirement.Name)
-				if method == nil || method.Static || method.Visibility != "public" || (iface.TypeParams == nil && p.signature(method, c) != p.signature(requirement, c)) {
+				if method == nil || method.Static || method.MethodParams != nil || method.Visibility != "public" || (iface.TypeParams == nil && p.signature(method, c) != p.signature(requirement, c)) {
 					return fmt.Errorf("%s:%d: class %s does not implement %s.%s", c.File.Path, c.Line, c.Name, iface.Name, requirement.Name)
 				}
 			}

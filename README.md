@@ -6,7 +6,7 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.3.0](https://github.com/arm092/ghi/releases/tag/v1.3.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
+**Current release:** [Ghi v1.4.0](https://github.com/arm092/ghi/releases/tag/v1.4.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
 
 Ghi 1.0 defines the source and tool compatibility contract below. The [examples](examples) provide runnable projects.
 
@@ -27,7 +27,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 - [Types and collections](#types-and-collections)
 - [Enums](#enums)
 - [Classes and inheritance](#classes-and-inheritance)
-- [Language additions in Ghi 1.3](#language-additions-in-ghi-13)
+- [Language additions in Ghi 1.4](#language-additions-in-ghi-14)
 - [Interfaces and generics](#interfaces-and-generics)
 - [Nullable values](#nullable-values)
 - [Functions and closures](#functions-and-closures)
@@ -43,7 +43,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.3.0).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.4.0).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.3.0/ghi_v1.3.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.4.0/ghi_v1.4.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -81,7 +81,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. For a previous 1.x build, use `brew update && brew reinstall arm092/ghi/ghi`. For subsequent upgrades use `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.3.0/ghi_v1.3.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.4.0/ghi_v1.4.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -238,7 +238,7 @@ Profiles use Go's `mode: set` text format with project-relative Ghi filenames, b
 1. Ghi loads `.ghi` sources, namespaces and installed Mojave dependencies.
 2. It parses and validates Ghi constructs, then lowers them into Go declarations and expressions.
 3. Type checking validates assignments, generic constraints, method signatures and Ghi-specific rules such as visibility and nonnullable initialization.
-4. The compiler prepares a Go module and invokes the selected Go toolchain. Ghi 1.3 can reuse generated files in `.ghi/build`; debug, test and editor-overlay builds use temporary workspaces.
+4. The compiler prepares a Go module and invokes the selected Go toolchain. Ghi 1.4 can reuse generated files in `.ghi/build`; debug, test and editor-overlay builds use temporary workspaces.
 5. The result is an executable for the target platform. Debug builds retain mappings to the original Ghi files.
 
 Generic types remain typed Go generics. Classes use generated interfaces and storage, preserving dynamic dispatch. Exceptions use generated runtime support. These transformations can introduce overhead; using the Go backend does not guarantee that every Ghi program performs identically to hand-written Go. Generated source and the generated object ABI are implementation details.
@@ -250,6 +250,8 @@ Ghi uses the Go compiler and runtime, but generated abstractions can add overhea
 Since v0.2.3, the compiler specializes method and constructor receivers for classes with no descendants in the compiled project. Direct `this` member access can then use a concrete Go pointer, allowing Go to inline calls. Public class types, alias types and virtual dispatch retain their existing semantics. Methods that rebind `this` or take its address keep the original implementation. Debug builds disable this optimization. This optimization is available starting with v0.2.3.
 
 Since v0.2.3, the compiler generates concrete copies of small method bodies for inheritance hierarchies within one namespace. Version v0.2.4 extends this to cross-namespace and generic inheritance. Original shared bodies remain available for `parent` calls and dynamic receivers. Constructors in inheritance hierarchies are unchanged.
+
+Before each compiler release, run `python benchmarks/compare.py PREVIOUS CANDIDATE` with paths to the published and candidate executables. Add `--previous-features` when both support the feature workload. The command saves raw samples, binary hashes and SDK details under `.work/`. Ratios above 1 indicate slower execution. Review allocation changes and repeat noisy results. Measure build times separately with `benchmarks/run.py --ghi PATH` for each binary and run `benchmarks/http-api/run.py` from the candidate checkout. Investigate regressions before publishing.
 
 The opt-in comparison suite lives in `tests/performance`. It builds Ghi and Go fixtures with the same Go toolchain, checks workload results, and measures arithmetic, fields, methods, virtual dispatch, object allocation, nullable values, error handling and an in-process HTTP handler. It reports time, bytes and allocations per operation, using five samples with alternating execution order. Build time is outside the runtime measurements.
 
@@ -674,7 +676,7 @@ func main() {
 
 Case definitions are immutable: `Status.Pending = "other"` and `Direction.North = Direction.South` are errors. A local variable initialized from a case remains assignable: `status := Status.Pending; status = "custom"` is valid. A backed enum name is an alias for its backing type, so a `Status` parameter also accepts arbitrary strings; it does not validate membership.
 
-Enums are declared at namespace scope and must contain at least one case. Case names and values must be unique. Assigned values without a backing type, missing values in a backed enum, and mismatched literal types are rejected. Enum cases work with `match`; Ghi 1.3 also supports exhaustive plain-enum matches without a final `default` arm (see [control flow and match](#control-flow-and-match)).
+Enums are declared at namespace scope and must contain at least one case. Case names and values must be unique. Assigned values without a backing type, missing values in a backed enum, and mismatched literal types are rejected. Enum cases work with `match`; Ghi 1.4 also supports exhaustive plain-enum matches without a final `default` arm (see [control flow and match](#control-flow-and-match)).
 
 ## Classes and inheritance
 
@@ -762,9 +764,9 @@ Static fields require an explicit type and may have an initializer. A nonnullabl
 
 `abstract` and `static` are contextual modifiers: existing ordinary identifiers with these names remain valid. A runnable example is in [`examples/abstract-static`](examples/abstract-static).
 
-## Language additions in Ghi 1.3
+## Language additions in Ghi 1.4
 
-Each type goes in its own file. The snippets use the same rules as production projects.
+Run [the complete example](examples/language-features) with Ghi 1.4.0 or later. Each type goes in its own file. The snippets use the same rules as production projects.
 
 ### Class contracts and named calls
 
@@ -811,6 +813,40 @@ active := enabled ?? true
 - `user.nickname ??= loadNickname()` sets a writable target only if absent. It is a statement. It provides no synchronization across goroutines. Use explicit control flow for multi-step updates.
 - For a required receiver use ordinary `.` access. For a method with no result, use an explicit nil check and a statement. Test nil, present zero, present nonzero, and side effects in skipped branches.
 
+### Method type parameters
+
+`collections/batch.ghi`
+
+```ghi
+namespace collections
+
+public class Batch[T any] {
+	constructor(protected readonly items []T) {}
+
+	public func map[R any](transform func(T) R) []R {
+		output := make([]R, 0, len(this.items))
+		for _, item := range this.items {
+			output = append(output, transform(item))
+		}
+
+		return output
+	}
+}
+```
+
+`T` belongs to the batch. Each call chooses `R` independently. Given `batch` of type `Batch[int]` and `import fmt "go:fmt"`, both forms are valid.
+
+```ghi
+labels := batch.map[string]((n int) string => {
+	return fmt.Sprint(n)
+})
+doubled := batch.map((n int) int => {
+	return n * 2
+})
+```
+
+The callback determines the inferred result in the second call. A bound such as `[R comparable]` rejects slices. Choose distinct method and class type parameter names. Concrete instance and static methods can introduce type parameters. Generic methods are inherited and statically selected. The compiler emits typed generic functions with an explicit receiver for instance calls. No reflection is required. Generic methods cannot be abstract, interface requirements, overrides, or unbound method values. Use a non-generic interface with concrete parameter types for dynamic dispatch.
+
 ## Interfaces and generics
 
 Interfaces describe method contracts. Classes are nominal types; interfaces are structural. An explicit `implements` clause checks and documents the intended contract. A matching public method set can satisfy an interface without the clause.
@@ -848,7 +884,7 @@ Type parameters are supported on functions, named types, classes and interfaces.
 
 Multiple bounds can be combined with `type Entity interface { Identifiable; Labelled }`, then used as `[T Entity]`. Inline `[T interface { Identifiable; Labelled }]` also works. Embedded generic interfaces such as `Reader[int]` preserve their argument types in method calls and defaults. See the runnable [constraints](examples/constraints) and [inheritance](examples/inheritance) examples.
 
-Individual methods cannot introduce additional type parameters. Generic fields and locals need initialization because `T` may represent a nonnullable object.
+Concrete methods can introduce additional type parameters in Ghi 1.4. Generic fields and locals need initialization because `T` may represent a nonnullable object.
 
 Class-to-interface conversions require public methods in declarations, assignments, arguments, returns and collections. This also applies to embedded and generic interfaces.
 
@@ -1058,7 +1094,7 @@ func main() {
 }
 ```
 
-The subject is evaluated once. Only the selected result expression is evaluated. Arms must produce compatible result types. Ghi 1.3 permits omitting `default` for a plain enum when every declared case appears exactly once. Missing cases are reported by name; adding an enum case invalidates incomplete matches. Candidates in this form must be declared cases, not variables or arbitrary expressions. Backed enums and other subjects still require a final `default` because their underlying string/int/bool types admit values outside the declared cases. Nested matches work; destructuring, guards, type patterns and block arms are not implemented.
+The subject is evaluated once. Only the selected result expression is evaluated. Arms must produce compatible result types. Ghi 1.4 permits omitting `default` for a plain enum when every declared case appears exactly once. Missing cases are reported by name; adding an enum case invalidates incomplete matches. Candidates in this form must be declared cases, not variables or arbitrary expressions. Backed enums and other subjects still require a final `default` because their underlying string/int/bool types admit values outside the declared cases. Nested matches work; destructuring, guards, type patterns and block arms are not implemented.
 
 ```ghi
 enum Direction { North, South }
@@ -1471,7 +1507,7 @@ Generic numeric fields support compound assignment and increment/decrement, incl
 
 Generic constructor constraint errors retain the source type argument location. Parent/interface lookup, inheritance cycles and override errors report the relevant Ghi declaration location; constructor and method call diagnostics display source names rather than generated wrapper names. These diagnostics and generic fixes are included in v0.2.5.
 
-Current boundaries include single class inheritance, no method overloading, no per-method type parameters, and the match restrictions listed above. Browser execution is not a target. Published binary bundles cover Windows, macOS and Linux. Ghi source semantics are the public interface; generated Go code is not a supported package API.
+Current boundaries include single class inheritance, no method overloading, static dispatch for generic methods, and the match restrictions listed above. Browser execution is not a target. Published binary bundles cover Windows, macOS and Linux. Ghi source semantics are the public interface; generated Go code is not a supported package API.
 
 ## Source and tool compatibility
 

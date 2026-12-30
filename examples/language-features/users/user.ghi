@@ -1,0 +1,9 @@
+namespace users
+
+public final class User {
+	constructor(public readonly id int, public name string, public nickname ?string = nil) {}
+
+	public func label(prefix string = "") string {
+		return prefix + (this.nickname ?? this.name)
+	}
+}

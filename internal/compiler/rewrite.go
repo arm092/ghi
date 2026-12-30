@@ -205,6 +205,17 @@ func (p *program) rewrite(info *types.Info) (bool, error) {
 							return node
 						}
 						baseText := expressionText(base)
+						if selector, ok := base.(*ast.SelectorExpr); ok {
+							handled, err := p.genericMethodCall(n, selector, typeArguments, owner, info, file, ns)
+							if err != nil {
+								reject(err.Error())
+								return node
+							}
+							if handled {
+								changed = true
+								return node
+							}
+						}
 						if text == "GhiThrow" {
 							fun, _ := parser.ParseExpr(p.runtimeSymbol("Raise", file, ns))
 							changed = true
@@ -375,6 +386,10 @@ func (p *program) rewrite(info *types.Info) (bool, error) {
 							}
 						}
 						if _, method := p.expressionMethod(n.X, n.Sel.Name, info); method != nil {
+							if method.MethodParams != nil {
+								reject("generic method requires a call")
+								return node
+							}
 							if method.Static {
 								reject("static method " + method.Name + " requires class-qualified access")
 								return node

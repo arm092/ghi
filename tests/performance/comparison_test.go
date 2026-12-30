@@ -130,3 +130,47 @@ func TestComparison(t *testing.T) {
 		}
 	}
 }
+
+// TestLanguageFeatures compares the combined new constructs with the same
+// transformation in Go. Both programs check the observable result.
+func TestLanguageFeatures(t *testing.T) {
+	if os.Getenv("GHI_PERF") != "1" {
+		t.Skip("set GHI_PERF=1 to benchmark development features")
+	}
+	ctx := context.Background()
+	goPath, err := (toolchain.Manager{}).Ensure(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	app := filepath.Join(dir, "ghi.exe")
+	native := filepath.Join(dir, "go.exe")
+	source := filepath.Join("testdata", "features")
+	if out, err := exec.CommandContext(ctx, goPath, "build", "-o", native, filepath.Join(source, "go", "main.go")).CombinedOutput(); err != nil {
+		t.Fatalf("Go: %v %s", err, out)
+	}
+	if candidate := os.Getenv("GHI_PERF_COMPILER"); candidate != "" {
+		cmd := exec.CommandContext(ctx, candidate, "build", "-o", app, filepath.Join(source, "ghi"))
+		cmd.Env = append(os.Environ(), "GHI_GO="+goPath)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("Ghi: %v %s", err, out)
+		}
+	} else if _, err := compiler.Build(ctx, compiler.Options{Dir: filepath.Join(source, "ghi"), Output: app}); err != nil {
+		t.Fatal(err)
+	}
+	for trial := 0; trial <= 5; trial++ {
+		order := []string{native, app}
+		if trial%2 == 1 {
+			order[0], order[1] = order[1], order[0]
+		}
+		for _, bin := range order {
+			out, err := exec.CommandContext(ctx, bin, "-test.benchtime=300ms").CombinedOutput()
+			if err != nil {
+				t.Fatalf("%s: %v %s", bin, err, out)
+			}
+			if trial > 0 {
+				t.Logf("%s sample %d %s", filepath.Base(bin), trial, out)
+			}
+		}
+	}
+}

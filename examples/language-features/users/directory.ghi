@@ -1,0 +1,15 @@
+namespace users
+
+import collections.Batch
+
+public final class Directory extends Batch[?User] {
+	constructor(users []?User) {
+		parent(users)
+	}
+
+	public final func labels(prefix string = "") []string {
+		return this.map[string]((user ?User) string => {
+			return user?.label(prefix: prefix) ?? "Guest"
+		})
+	}
+}
