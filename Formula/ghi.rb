@@ -1,8 +1,8 @@
 class Ghi < Formula
   desc "Statically typed backend language with classes, compiling to Go"
   homepage "https://github.com/arm092/ghi"
-  url "https://github.com/arm092/ghi/archive/refs/tags/v1.4.1.tar.gz"
-  sha256 "6e26b6d028f9d5c686629920d9406d3e516411d34da6f8d9810f6fba4054d001"
+  url "https://github.com/arm092/ghi/archive/refs/tags/v1.5.0.tar.gz"
+  sha256 "4b8e22062132ef257573b28550bdffd33c782443479d0f778a71af415f90002e"
   license "MIT"
 
   depends_on "go"
