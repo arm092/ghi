@@ -121,8 +121,12 @@ func loadProjectSnapshot(root string, testing bool, overlay map[string][]byte, p
 		}
 		name, tree, unit, err := parseFile(p.Fset, path, data, coverage...)
 		if err != nil && partial != nil && packageNamespace == "" {
-			ts, _ := lexSource(path, data)
-			partial.docs = append(partial.docs, &document{path: path, source: data, tokens: ts})
+			original := data
+			if b, ok := partial.originals[path]; ok {
+				original = b
+			}
+			ts, _ := lexSource(path, original)
+			partial.docs = append(partial.docs, &document{path: path, source: original, tokens: ts})
 			partial.diagnose(err)
 			partial.docs = partial.docs[:len(partial.docs)-1]
 			rel, _ := filepath.Rel(root, filepath.Dir(path))

@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Bundle,
     [Parameter(Mandatory)][string]$WorkDir,
-    [string]$Version = '1.5.1',
+    [string]$Version = '1.5.2',
     [string]$MojaveVersion = '1.0.0'
 )
 $ErrorActionPreference = 'Stop'

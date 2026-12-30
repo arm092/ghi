@@ -6,7 +6,7 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.5.1](https://github.com/arm092/ghi/releases/tag/v1.5.1), bundled with independently versioned [Mojave v1.0.0](https://github.com/arm092/mojave/releases/tag/v1.0.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
+**Current release:** [Ghi v1.5.2](https://github.com/arm092/ghi/releases/tag/v1.5.2), bundled with independently versioned [Mojave v1.0.0](https://github.com/arm092/mojave/releases/tag/v1.0.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
 
 Ghi 1.0 defines the source and tool compatibility contract below. The [examples](examples) provide runnable projects.
 
@@ -43,7 +43,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.5.1).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.5.2).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.5.1/ghi_v1.5.1_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.5.2/ghi_v1.5.2_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -81,7 +81,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. For a previous 1.x build, use `brew update && brew reinstall arm092/ghi/ghi`. For subsequent upgrades use `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.5.1/ghi_v1.5.1_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.5.2/ghi_v1.5.2_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -1145,7 +1145,7 @@ For example, the [DDD API](examples/ddd-api) uses the chi router, SQLite, HTTP c
 
 ## Mojave packages
 
-Ghi 1.5.1 bundles [Mojave v1.0.0](https://github.com/arm092/mojave/releases/tag/v1.0.0).
+Ghi 1.5.2 bundles [Mojave v1.0.0](https://github.com/arm092/mojave/releases/tag/v1.0.0).
 
 Each library must declare its exact package identity in the root `mojave.json`, for example `{"name":"arm092/http","version":1,"dependencies":{}}`. Application manifests can omit `name`. A URL or an existing lock does not bypass this check. Upgrade old library refs to named releases and run `mojave update` once to regenerate the lock.
 

@@ -211,3 +211,24 @@ func TestSemanticQualifiedInterface(t *testing.T) {
 		t.Fatal("interface parameter")
 	}
 }
+
+func TestSemanticSelectorInCall(t *testing.T) {
+	for _, suffix := range []string{"println(u.", "println(len(u.\r\n", "println(u.)\n}", "println(], u."} {
+		src := "namespace main\nfunc main(){u:=new User(); " + suffix
+		pos := strings.Index(src, "u.") + 2
+		out := semanticTest(t, t.TempDir(), SemanticRequest{SchemaVersion: 1, Cursor: &SemanticCursor{"main.ghi", pos}, Overlays: map[string]string{"main.ghi": src, "user.ghi": "namespace main\nclass User { public name string }"}})
+		for _, diag := range out["diagnostics"].([]fact) {
+			start, end := diag["start"].(int), diag["end"].(int)
+			if start < 0 || end < start || end > len(src) {
+				t.Fatalf("%q: %v", suffix, diag)
+			}
+		}
+		if !strings.Contains(suffix, "]") {
+			field := semanticFind(t, out, "symbols", "name", "name")
+			ids := out["completion"].(fact)["members"].([]string)
+			if len(ids) != 1 || ids[0] != field["symbolId"] {
+				t.Fatalf("%q: %v %v", suffix, ids, out["diagnostics"])
+			}
+		}
+	}
+}

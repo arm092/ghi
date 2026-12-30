@@ -42,6 +42,7 @@ type document struct {
 	defs       map[int]string
 }
 type snapshot struct {
+	originals                                    map[string][]byte
 	skip                                         string
 	p                                            *program
 	docs                                         []*document
@@ -105,6 +106,7 @@ func AnalyzeSemantic(ctx context.Context, project string, r SemanticRequest) (re
 		overlays[path] = []byte(v)
 	}
 	originals := map[string][]byte{}
+	s.originals = originals
 	if r.Cursor != nil {
 		path, err := sourceName(root, r.Cursor.File, r.Tests)
 		if err != nil {
@@ -124,25 +126,34 @@ func AnalyzeSemantic(ctx context.Context, project string, r SemanticRequest) (re
 		s.cursor = path
 		s.pos = pos
 		overlays[path] = b
-		if pos > 0 && b[pos-1] == '.' && (pos == len(b) || strings.ContainsRune(" \r\n\t}", rune(b[pos]))) {
+		if pos > 0 && b[pos-1] == '.' && (pos == len(b) || strings.ContainsRune(" \r\n\t})],", rune(b[pos]))) {
 			originals[path] = b
-			// Replace an unfinished selector statement with a same-width use.
 			fixed := append([]byte(nil), b...)
 			fixed[pos-1] = ' '
+			// Close nested calls before an implicit semicolon can be inserted.
+			// Lexing keeps delimiters in strings and comments out of the stack.
 			if len(strings.TrimSpace(string(b[pos:]))) == 0 {
-				ts, _ := lexSource(path, fixed)
-				balance := 0
+				ts, _ := lexSource(path, fixed[:pos])
+				var stack []byte
 				for _, t := range ts {
 					switch t.Kind {
 					case token.LBRACE:
-						balance++
-					case token.RBRACE:
-						balance--
+						stack = append(stack, '}')
+					case token.LPAREN:
+						stack = append(stack, ')')
+					case token.LBRACK:
+						stack = append(stack, ']')
+					case token.RBRACE, token.RPAREN, token.RBRACK:
+						if n := len(stack); n > 0 && stack[n-1] == t.Kind.String()[0] {
+							stack = stack[:n-1]
+						}
 					}
 				}
-				if balance > 0 {
-					fixed = append(fixed, []byte("\n"+strings.Repeat("}", balance))...)
+				fixed = fixed[:pos]
+				for i := len(stack) - 1; i >= 0; i-- {
+					fixed = append(fixed, stack[i])
 				}
+				fixed = append(fixed, b[pos:]...)
 			}
 			overlays[path] = fixed
 			s.diags = append(s.diags, fact{"file": path, "start": pos - 1, "end": pos, "code": "incomplete_selector", "severity": "error", "message": "Expected a member name"})
