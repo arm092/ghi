@@ -116,6 +116,12 @@ func AnalyzeExpressionTypes(ctx context.Context, project, filename string, sourc
 		fail(fmt.Errorf("expression type analysis did not complete"))
 		return
 	}
+	result.ExpressionTypes = p.checkedExpressions(selected, selectedNamespace, candidates)
+	result.Capabilities = append(result.Capabilities, "expressionTypes")
+	return
+}
+func (p *program) checkedExpressions(selected *sourceFile, selectedNamespace *namespace, candidates map[ast.Expr][2]int) []ExpressionType {
+	var result SyntaxAnalysis
 	seen := map[[2]int]bool{}
 	bridgedFunctions := map[ast.Expr]bool{}
 	for call := range p.Wrapped {
@@ -181,8 +187,7 @@ func AnalyzeExpressionTypes(ctx context.Context, project, filename string, sourc
 		}
 		return a.End < b.End
 	})
-	result.Capabilities = append(result.Capabilities, "expressionTypes")
-	return
+	return result.ExpressionTypes
 }
 
 func (p *program) recordAnalysisMethod(selector *ast.SelectorExpr, method *functionDecl) {
@@ -253,11 +258,17 @@ func (p *program) expressionCandidates(file *sourceFile) map[ast.Expr][2]int {
 		for _, fn := range class.Methods {
 			if fn.Node != nil {
 				fragments[p.Fset.File(fn.Node.Pos())] = fn
+				if p.AnalysisNarrow != nil {
+					nodes = append(nodes, fn.Node.Type.Params)
+				}
 				nodes = append(nodes, fn.Node.Body)
 			}
 		}
 		if fn := class.Constructor; fn != nil && fn.Node != nil {
 			fragments[p.Fset.File(fn.Node.Pos())] = fn
+			if p.AnalysisNarrow != nil {
+				nodes = append(nodes, fn.Node.Type.Params)
+			}
 			nodes = append(nodes, fn.Node.Body)
 		}
 	}

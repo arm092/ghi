@@ -16,10 +16,34 @@ func runAnalyze(args []string) int {
 	jsonOutput := flags.Bool("json", false, "emit versioned syntax analysis JSON")
 	stdin := flags.Bool("stdin", false, "read UTF-8 source from standard input")
 	filename := flags.String("filename", "", "diagnostic filename for --stdin")
+	semantic := flags.Bool("semantic", false, "read a semantic snapshot request")
 	types := flags.Bool("types", false, "resolve expression types using the project Go toolchain and dependencies")
 	project := flags.String("project", "", "project directory required by --types")
 	if err := flags.Parse(args); err != nil {
 		return 2
+	}
+	if *semantic {
+		if !*jsonOutput || !*stdin || *types || *project == "" || *filename != "" || flags.NArg() != 0 {
+			fmt.Fprintln(os.Stderr, "usage: ghi analyze --json --semantic --project DIR --stdin")
+			return 2
+		}
+		var request compiler.SemanticRequest
+		dec := json.NewDecoder(os.Stdin)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&request); err != nil || dec.Decode(new(any)) != io.EOF {
+			fmt.Fprintln(os.Stderr, "invalid semantic request", err)
+			return 2
+		}
+		response, err := compiler.AnalyzeSemantic(context.Background(), *project, request)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		if err = json.NewEncoder(os.Stdout).Encode(response); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		return 0
 	}
 	if !*jsonOutput || (*stdin && flags.NArg() != 0) || (!*stdin && (flags.NArg() != 1 || *filename != "")) || (*types != (*project != "")) || (*types && *stdin && !filepath.IsAbs(*filename)) {
 		fmt.Fprintln(os.Stderr, "usage: ghi analyze --json [--types --project DIR] source.ghi | ghi analyze --json [--types --project DIR] --stdin [--filename ABS_FILE.ghi]")

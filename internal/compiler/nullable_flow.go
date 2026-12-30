@@ -125,6 +125,11 @@ func (f *nullableFlow) assume(expr ast.Expr, truth bool, proof nullProof) nullPr
 }
 
 func (f *nullableFlow) expression(expr ast.Expr, proof nullProof) {
+	if f.program.AnalysisNarrow != nil && proof[f.object(expr)] && f.optional(expr) {
+		if id, ok := expr.(*ast.Ident); ok {
+			f.program.AnalysisNarrow[id] = true
+		}
+	}
 	switch e := expr.(type) {
 	case *ast.SelectorExpr:
 		f.expression(e.X, proof)

@@ -1,10 +1,10 @@
 param(
-    [string]$Version = '1.4.1',
+    [string]$Version = '1.5.0',
     [Parameter(Mandatory)][string]$BundleRoot,
     [string]$ISCC = 'ISCC.exe'
 )
 $ErrorActionPreference = 'Stop'
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Use a numeric release version, e.g. 1.4.1.' }
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Use a numeric release version, e.g. 1.5.0.' }
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $bundlePath = (Resolve-Path -LiteralPath $BundleRoot).Path
 foreach ($arch in @('amd64', 'arm64')) {

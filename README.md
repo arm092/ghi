@@ -6,7 +6,7 @@ Ghi is a statically typed language for backend applications. It combines Go-like
 
 Ghi compiles your project to Go, invokes the Go toolchain, and produces a native executable. Applications use Go's garbage collector, goroutines, channels and library ecosystem. There is no interpreter to install on the deployment machine.
 
-**Current release:** [Ghi v1.4.1](https://github.com/arm092/ghi/releases/tag/v1.4.1), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
+**Current release:** [Ghi v1.5.0](https://github.com/arm092/ghi/releases/tag/v1.5.0), bundled with independently versioned [Mojave v0.1.0](https://github.com/arm092/mojave/releases/tag/v0.1.0). **IDE:** [Ghi for GoLand](https://github.com/arm092/ghi-goland/releases/latest).
 
 Ghi 1.0 defines the source and tool compatibility contract below. The [examples](examples) provide runnable projects.
 
@@ -43,7 +43,7 @@ The language tools and GoLand plugin are released under the [MIT License](LICENS
 
 ## Installation
 
-Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.4.1).
+Download the archive for your operating system and CPU from the [compiler release](https://github.com/arm092/ghi/releases/tag/v1.5.0).
 
 | Platform | CPU | Archive suffix |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Extract the complete archive, keeping both executables, their checksum files and
 
 ### Windows
 
-Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.4.1/ghi_v1.4.1_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
+Download and run [Ghi Setup](https://github.com/arm092/ghi/releases/download/v1.5.0/ghi_v1.5.0_windows_setup.exe). The wizard selects the native x64 or ARM64 binaries, installs Ghi and Mojave, prepares Go and adds the commands to your user PATH. No administrator access is required. Open a new terminal after installation.
 
 The default directory is `%LOCALAPPDATA%\Ghi`. Uninstall through **Settings → Apps → Installed apps → Ghi and Mojave**. The uninstaller removes its own PATH entry and installed files; projects and downloaded Go caches are retained. The installer is currently unsigned. Its SHA-256 file is available alongside the executable in the release.
 
@@ -81,7 +81,7 @@ brew install arm092/ghi/ghi
 
 The formula builds Ghi and Mojave from the verified release source and installs Go as a dependency. For a previous 1.x build, use `brew update && brew reinstall arm092/ghi/ghi`. For subsequent upgrades use `brew update && brew upgrade ghi`; uninstall with `brew uninstall ghi`.
 
-On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.4.1/ghi_v1.4.1_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
+On macOS, use Homebrew or a portable archive. To create a universal native `.pkg` on your Mac, download the [installer build kit](https://github.com/arm092/ghi/releases/download/v1.5.0/ghi_v1.5.0_macos_installer_kit.zip) and run `Build Installer.command`. It downloads the Intel and Apple silicon binaries and builds the package with Apple Command Line Tools. The package prepares Go automatically. Homebrew and `.pkg` are alternative installation methods; the package refuses to overwrite another installation.
 
 For portable archive installation, extract the macOS archive and run:
 
@@ -1260,6 +1260,80 @@ Supply `--types` and `--project` together. This mode checks the production proje
 Successful schema-version-1 responses add the `expressionTypes` capability and optional entries such as `{"start": 123, "end": 132, "type": "?User"}`. Ranges use the original UTF-8 bytes, with an inclusive start and exclusive end. Types retain selected import aliases, nullable Ghi notation, explicit Ghi tuples and native Go pointers. Consumers must verify the source SHA-256 and capability, convert byte offsets to editor offsets and select the smallest containing range.
 
 The index includes checked full calls, the Ghi result of calls whose trailing error becomes an exception, complete ternary and match expressions, class field reads, and bound class method signatures. Types retain instantiated generic arguments, nullable notation and selected import aliases. Method signatures describe parameters and results without a receiver. Enum cases and generated-only expressions may still be omitted. Declaration identifiers, first-line expressions after the namespace header and files with user `//line` directives are omitted. Missing entries must not be guessed. Semantic failures return a `semantic` diagnostic, empty tokens/capabilities and no expression types. The default syntax-only mode remains independent of Go and project dependencies.
+
+### Project semantic analysis
+
+Available in Ghi 1.5.0. Probe for the flag before enabling the client. The syntax and single-file `--types` protocols are unchanged.
+
+```sh
+ghi analyze --json --semantic --project ./project --stdin
+```
+
+Send one JSON object on standard input. Read one JSON object on standard output. Exit 0 includes source diagnostics. Exit 2 indicates an invalid request, a stale snapshot or a failed analysis operation. Exit 1 indicates output failure. Toolchain setup and dependency preparation may require network access. Generated code lives in temporary storage. Overlay source files and rename edits are never saved. Each invocation reloads the project. There is no persistent session or incremental query cache.
+
+#### Request
+
+Only `schemaVersion` is required. Unknown properties are rejected. Paths may be absolute or relative to the project. Use the same canonical spelling throughout. Pass the complete UTF-8 contents of each modified or new project file. Omitted files come from disk. Tests require `tests: true`. Hidden directories, dependency folders, fixture paths, symlinks and paths escaping the root are excluded from overlays. No virtual deletions.
+
+```json
+{
+  "schemaVersion": 1,
+  "tests": false,
+  "overlays": {
+    "main.ghi": "namespace main\nfunc main(){ x := 1; println(x) }"
+  },
+  "cursor": {"file": "main.ghi", "offset": 28},
+  "rename": "count"
+}
+```
+
+An excerpt of the response for an otherwise empty project rooted at `/project` follows. IDs are opaque strings, valid within one response. Never reconstruct an ID from a path.
+
+```json
+{
+  "schemaVersion": 1,
+  "complete": true,
+  "referencesComplete": true,
+  "unresolvedCount": 0,
+  "targetSymbolId": "/project/main.ghi#28",
+  "usages": [
+    {"file":"/project/main.ghi","start":44,"end":45,"role":"read","status":"resolved","symbolId":"/project/main.ghi#28","declaredTypeId":"main:int","typeId":"main:int"}
+  ],
+  "rename": {
+    "allowed": true,
+    "fileMoves": [],
+    "edits": [
+      {"file":"/project/main.ghi","start":44,"end":45,"text":"count"},
+      {"file":"/project/main.ghi","start":28,"end":29,"text":"count"}
+    ]
+  }
+}
+```
+
+For a second request include `snapshotId` from the previous response to reject stale content. Resend all overlays. A cursor at the byte immediately after a trailing dot requests member completion.
+
+```json
+{
+  "schemaVersion": 1,
+  "overlays": {
+    "user.ghi": "namespace main\nclass User { public name string }",
+    "main.ghi": "namespace main\nfunc main(){ u := new User(); u."
+  },
+  "cursor": {"file":"main.ghi","offset":47}
+}
+```
+
+#### Response contract
+
+* `schemaVersion` and `capabilities` identify the wire format and available features. Ignore additional response properties. `files[]` lists absolute `file`, `namespace`, `test` and lower-case SHA-256 `sha256` of original bytes. `snapshotId` fingerprints the test context and ordered source paths and hashes. It does not fingerprint the installed toolchain, environment or module metadata. Reject stale data before displaying results. If loading fails before discovery finishes, the file list and ID can be absent.
+* Positions are zero-based UTF-8 bytes in the original buffer. All ranges are half-open `[start,end)`. Count CRLF as two bytes. Convert editor UTF-16 offsets explicitly. Diagnostics carry `code`, `severity`, `message`, `file`, `start` and `end`. A project diagnostic can have an empty path and zero range.
+* `complete` reports successful compiler analysis. `referencesComplete` additionally requires that every **emitted** reference resolved. `unresolvedCount` counts emitted non-resolved references when available. Neither flag guarantees that every piece of syntax has a source mapping. A missing ID, empty string, null or missing record means unknown. Never infer a target from its spelling alone.
+* `symbols[]` contains `symbolId`, `kind`, `name`, `namespace`, and (when available) `owner`, `scopeId`, `typeId`, `visibility` and modifier flags. Source symbols use the name span. `declarationStart` and `declarationEnd` describe the enclosing declaration where recovered, otherwise the name. `synthetic` external entries have no editable source range. `scopes[]` describes lexical brace regions by `scopeId`, `parent` and source range. Scope regions are approximate for control-flow initializers and generated constructs.
+* `references[]` gives source ranges, `role` (read, write, type, import, call or namedArgument), `status` (resolved, ambiguous or unresolved), `symbolId` and optional `candidates`. Ambiguous candidates are potential matches by interface method name in incomplete code. Only resolved targets are navigable. `relations[]` links `from` to `to` with `kind` extends, implements or overrides. Structural matches use the checked Go interface method set. `usages` reports exact references to `targetSymbolId`, excluding the declaration. Traverse relations separately for method families.
+* `types[]` entries have `typeId`, `display`, `kind` and `nullable`. Collection types reference `element` and possibly `key`. Tuples have `slots`. Functions carry `parameters`, `results` and `variadic`. Named types may have `arguments`. Type parameters may have `constraint`. References may carry `declaredTypeId`, `typeId` and `narrowed`. `expressions[]` supplies checked ranges and display `type` with optional `typeId`, `commaOK` and `errorBridge`. A bridged result omits the native trailing error.
+* `calls[]` includes the callee-name through closing-parenthesis span, `symbolId`, optional `signature` and `resultTypeId`, inferred `substitutions` by parameter name, and `arguments[]` in source order with `parameter` and optional `named`. Omitted defaults follow as `synthetic: true`, `default: true` without ranges. Constructors may target the constructor while the source class reference navigates to the class.
+* `completion.visible` and `completion.members` are symbol ID lists. A trailing dot after an identifier, call or indexed receiver is recovered in memory with an `incomplete_selector` diagnostic. A malformed file may contribute only its namespace. Independent checked files can still provide facts. Member lookup uses the checked result of calls and indexing, exported Go package symbols, Go method sets and embedded fields. Missing or invalid receiver types may yield no candidates. Completion is advisory.
+* `rename` is optional. Select a local variable, class or method. Overrides and interface implementations are checked together. Class renames may require a source file move to preserve the snake_case filename rule. Aliases keep their spelling. Requests outside that scope, incomplete analysis, conflicts and unverifiable bindings return `allowed: false` and a reason. Accepted edits are reanalyzed in memory and checked for the same reference positions after offset adjustment. Revalidate all hashes and apply edits from the highest offset down. Apply the returned `fileMoves` (objects with `from` and `to`) after text edits, in the same editor transaction. Edits use the original paths. Recheck that destinations are free. Changes cover only the analyzed project and its selected test context. External dependencies cannot be renamed. Do not derive edits from the usage list.
 
 This API is available in Ghi 0.2.13.
 

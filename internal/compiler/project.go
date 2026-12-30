@@ -36,6 +36,8 @@ type namespace struct {
 type program struct {
 	NullableOrigins     map[types.Type]bool
 	AnalysisInfo        *types.Info
+	AnalysisPackages    map[string]*types.Package
+	AnalysisNarrow      map[*ast.Ident]bool
 	AnalysisFieldReads  map[*ast.SelectorExpr]ast.Expr
 	AnalysisCalls       map[*ast.CallExpr]*ast.CallExpr
 	AnalysisMethods     map[*ast.SelectorExpr][]string
@@ -72,6 +74,9 @@ func loadProjectMode(root string, testing bool) (*program, error) {
 }
 
 func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, coverage ...bool) (*program, error) {
+	return loadProjectSnapshot(root, testing, overlay, nil, coverage...)
+}
+func loadProjectSnapshot(root string, testing bool, overlay map[string][]byte, partial *snapshot, coverage ...bool) (*program, error) {
 	remaining := make(map[string]bool, len(overlay))
 	for path := range overlay {
 		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
@@ -86,7 +91,7 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 		if err != nil {
 			return err
 		}
-		if d.IsDir() {
+		if d != nil && d.IsDir() {
 			// Ghi application tests are isolated from production commands.
 			if path == filepath.Join(scanRoot, "tests", "fixtures") || (!testing || packageNamespace != "") && path == filepath.Join(scanRoot, "tests") {
 				return filepath.SkipDir
@@ -99,8 +104,11 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 		if filepath.Ext(path) != ".ghi" {
 			return nil
 		}
-		if d.Type()&os.ModeSymlink != 0 {
+		if d != nil && d.Type()&os.ModeSymlink != 0 {
 			return fmt.Errorf("source symlinks are not supported: %s", path)
+		}
+		if partial != nil && partial.skip == path {
+			return nil
 		}
 		data, replaced := overlay[path]
 		if replaced && packageNamespace == "" {
@@ -112,6 +120,18 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 			}
 		}
 		name, tree, unit, err := parseFile(p.Fset, path, data, coverage...)
+		if err != nil && partial != nil && packageNamespace == "" {
+			ts, _ := lexSource(path, data)
+			partial.docs = append(partial.docs, &document{path: path, source: data, tokens: ts})
+			partial.diagnose(err)
+			partial.docs = partial.docs[:len(partial.docs)-1]
+			rel, _ := filepath.Rel(root, filepath.Dir(path))
+			fallback := expectedDirectoryNamespace("", rel)
+			if fallback == "" {
+				fallback = "main"
+			}
+			name, tree, unit, err = parseFile(p.Fset, path, []byte("namespace "+fallback+"\n"))
+		}
 		if err != nil {
 			return err
 		}
@@ -160,6 +180,21 @@ func loadProjectOverlay(root string, testing bool, overlay map[string][]byte, co
 	err := filepath.WalkDir(root, visit)
 	if err != nil {
 		return nil, err
+	}
+	if partial != nil {
+		var paths []string
+		for path := range remaining {
+			paths = append(paths, path)
+		}
+		sort.Strings(paths)
+		for _, path := range paths {
+			if _, e := os.Lstat(path); !os.IsNotExist(e) {
+				return nil, fmt.Errorf("invalid overlay %s", path)
+			}
+			if e := visit(path, nil, nil); e != nil {
+				return nil, e
+			}
+		}
 	}
 	if testing && directories[root] != "" && directories[root] != "main" {
 		for _, ns := range p.Ordered {

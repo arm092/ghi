@@ -217,6 +217,10 @@ func (p *program) lower(ctx context.Context, goPath, workspace string) error {
 		for _, ns := range p.Ordered {
 			checker.check(ns)
 		}
+		if p.AnalysisNarrow != nil {
+			p.AnalysisPackages = checker.packages
+			p.AnalysisInfo = info
+		}
 		if p.emitInferredNamespaceRefs(info) {
 			continue
 		}
