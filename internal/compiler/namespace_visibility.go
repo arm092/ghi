@@ -32,7 +32,7 @@ func extractNamespaceVisibility(filename string, source []byte) ([]byte, map[str
 				j++
 			}
 			kind := j
-			if kind < len(ts) && ts[kind].Text == "abstract" {
+			if kind < len(ts) && (ts[kind].Text == "abstract" || ts[kind].Text == "final") {
 				kind++
 			}
 			if kind >= len(ts) {

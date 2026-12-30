@@ -131,6 +131,16 @@ func conventionFindings(path string, tokens []Token) []Finding {
 			}
 			for j := open + 1; j < end; j++ {
 				if (j == open+1 || tokens[j-1].Kind == ",") && j+1 < end && tokens[j+1].Kind != "." && tokens[j+1].Kind != "," {
+					if t.Text == "constructor" && promotionVisibility(tokens[j].Text) {
+						k := j + 1
+						if k+2 < end && tokens[k].Text == "readonly" && tokens[k+2].Kind != "," && tokens[k+2].Kind != "=" {
+							k++
+						}
+						if k < end {
+							lower("naming_member", tokens[k])
+						}
+						continue
+					}
 					lower("naming_variable", tokens[j])
 					for k := j - 2; k > open && tokens[k].Kind == "IDENT" && (k == open+1 || tokens[k-1].Kind == ","); k -= 2 {
 						lower("naming_variable", tokens[k])
@@ -193,7 +203,7 @@ func classField(tokens []Token, i, end int) (Token, bool) {
 		switch t.Text {
 		case "public", "protected", "private", "override":
 			i++
-		case "static", "abstract":
+		case "static", "abstract", "final", "readonly":
 			if i+2 < end && tokens[i+1].Kind == "func" && tokens[i+2].Kind == "IDENT" {
 				return Token{}, false
 			}
@@ -231,11 +241,15 @@ func declarationPrefix(tokens []Token, i int) bool {
 			continue
 		}
 		switch tokens[i].Text {
-		case "public", "private", "abstract":
+		case "public", "private", "abstract", "final":
 			continue
 		default:
 			return tokens[i].Kind == ";"
 		}
 	}
 	return true
+}
+
+func promotionVisibility(name string) bool {
+	return name == "public" || name == "private" || name == "protected"
 }

@@ -15,7 +15,7 @@ func (p *program) expressionClass(expression ast.Expr, info *types.Info) *classD
 	return p.classType(info.TypeOf(expression))
 }
 
-func fillDefaults(call *ast.CallExpr, fn *functionDecl, receiverArguments int, transforms ...func(ast.Expr) ast.Expr) bool {
+func appendDefaults(call *ast.CallExpr, fn *functionDecl, receiverArguments int, transforms ...func(ast.Expr) ast.Expr) bool {
 	if fn == nil {
 		return false
 	}
@@ -81,6 +81,24 @@ func (p *program) rewrite(info *types.Info) (bool, error) {
 						return node
 					}
 					reject := func(message string) { failure = fmt.Errorf("%s: %s", p.Fset.Position(node.Pos()), message) }
+					fillDefaults := func(call *ast.CallExpr, fn *functionDecl, receiver int, transforms ...func(ast.Expr) ast.Expr) bool {
+						if fn == nil {
+							return false
+						}
+						if len(call.Args) == 1 && isNamedTuple(call.Args[0]) {
+							return false
+						}
+						transform := func(e ast.Expr) ast.Expr { return e }
+						if len(transforms) > 0 {
+							transform = transforms[0]
+						}
+						bound, err := bindNamed(file, call, fn, receiver, transform)
+						if err != nil {
+							reject(err.Error())
+							return false
+						}
+						return bound || appendDefaults(call, fn, receiver, transforms...)
+					}
 					switch n := node.(type) {
 					case *ast.DeferStmt, *ast.GoStmt:
 						var call *ast.CallExpr
@@ -136,6 +154,10 @@ func (p *program) rewrite(info *types.Info) (bool, error) {
 							if selector, ok := n.Lhs[0].(*ast.SelectorExpr); ok {
 								if c := p.expressionClass(selector.X, info); c != nil {
 									if field := c.field(selector.Sel.Name); field != nil {
+										if field.Readonly && !field.Initializers[selector] {
+											reject("cannot write readonly field " + field.Name)
+											return node
+										}
 										if field.Static {
 											reject("static field " + field.Name + " requires class-qualified access")
 											return node
@@ -290,8 +312,8 @@ func (p *program) rewrite(info *types.Info) (bool, error) {
 									return node
 								}
 								n.Fun, _ = parser.ParseExpr(p.classSymbol(method.Owner, bodyName(method), file, ns) + p.ancestorArgumentText(owner, method.Owner))
-								fillDefaults(n, method, 0, p.classDefaultTransform(method.Owner, classBindings(method.Owner, p.ancestorArguments(owner, method.Owner)), file, ns))
 								n.Args = append([]ast.Expr{ast.NewIdent("this")}, n.Args...)
+								fillDefaults(n, method, 1, p.classDefaultTransform(method.Owner, classBindings(method.Owner, p.ancestorArguments(owner, method.Owner)), file, ns))
 								changed = true
 								return node
 							}

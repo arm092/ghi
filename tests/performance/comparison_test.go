@@ -4,6 +4,7 @@ import (
 	"context"
 	"ghi/internal/compiler"
 	"ghi/internal/toolchain"
+	"ghi/tests/fixture"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -42,7 +43,15 @@ func TestComparison(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, "main."+ext), append(source, driver...), 0600); err != nil {
+		write := func(name string, source []byte) error {
+			for part, text := range fixture.Split(map[string]string{name: string(source)}) {
+				if err := os.WriteFile(filepath.Join(dir, part), []byte(text), 0600); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		if err := write("main."+ext, append(source, driver...)); err != nil {
 			t.Fatal(err)
 		}
 		if err := filepath.WalkDir("testdata/packages", func(path string, entry fs.DirEntry, err error) error {
@@ -64,14 +73,24 @@ func TestComparison(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			return os.WriteFile(target, data, 0600)
+			return write(rel, data)
 		}); err != nil {
 			t.Fatal(err)
 		}
 		binary := filepath.Join(dir, "bench.exe")
 		started := time.Now()
 		if language == "Ghi" {
-			_, err = compiler.Build(ctx, compiler.Options{Dir: dir, Output: binary})
+			if candidate := os.Getenv("GHI_PERF_COMPILER"); candidate != "" {
+				cmd := exec.CommandContext(ctx, candidate, "build", "-o", binary, dir)
+				cmd.Env = append(os.Environ(), "GHI_GO="+goPath)
+				var output []byte
+				output, err = cmd.CombinedOutput()
+				if err != nil {
+					t.Log(string(output))
+				}
+			} else {
+				_, err = compiler.Build(ctx, compiler.Options{Dir: dir, Output: binary})
+			}
 		} else {
 			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module benchmark\n\ngo 1.26\n"), 0600); err != nil {
 				t.Fatal(err)

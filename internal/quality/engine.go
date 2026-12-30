@@ -123,6 +123,21 @@ func RunWithRunner(args []string, stdout, stderr io.Writer, runner Runner) int {
 		}
 		states = append(states, fileState{path: file, original: content, mode: info.Mode()})
 	}
+	// A separate file can refer to a private parameter by name. With only
+	// a single-file token view we cannot prove such a rename safe.
+	parameterFixSafe := len(states) == 1
+	if parameterFixSafe {
+		siblings, e := os.ReadDir(filepath.Dir(states[0].path))
+		if e != nil {
+			parameterFixSafe = false
+		}
+		for _, s := range siblings {
+			if strings.HasSuffix(s.Name(), ".ghi") && s.Name() != filepath.Base(states[0].path) {
+				parameterFixSafe = false
+				break
+			}
+		}
+	}
 	result := report{Diagnostics: []Finding{}}
 	needAnalysis := command == "lint" || command == "fix" || command == "quality"
 	if needAnalysis {
@@ -155,7 +170,7 @@ func RunWithRunner(args []string, stdout, stderr io.Writer, runner Runner) int {
 				fmt.Fprintln(stderr, err)
 				return 2
 			}
-			if config.Rules["unused_parameter"].Severity != "off" {
+			if parameterFixSafe && config.Rules["unused_parameter"].Severity != "off" {
 				candidate, err = safeParameterFix(candidate, analysis.Tokens)
 			}
 			if err != nil {

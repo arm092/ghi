@@ -20,6 +20,14 @@ func safeParameterFix(source []byte, tokens []Token) ([]byte, error) {
 		if tokens[i].Kind != "func" || tokens[i+1].Kind != "IDENT" || tokens[i+2].Kind != "(" {
 			continue
 		}
+		// A public parameter name is part of the named-call API.
+		prev := i - 1
+		for prev >= 0 && tokens[prev].Kind == "COMMENT" {
+			prev--
+		}
+		if prev >= 0 && tokens[prev].Text == "public" {
+			continue
+		}
 		nested := false
 		for j := 0; j < i; j++ {
 			if tokens[j].Kind == "{" && tokens[j].Matching > i {

@@ -18,8 +18,14 @@ func (s initializedFields) clone() initializedFields {
 }
 func intersectFields(a, b initializedFields) initializedFields {
 	r := initializedFields{}
+	// Definite initialization intersects at joins. Possible writes union.
+	for k := range b {
+		if len(k) > 0 && k[0] == '!' {
+			r[k] = true
+		}
+	}
 	for k := range a {
-		if b[k] {
+		if b[k] || (len(k) > 0 && k[0] == '!') {
 			r[k] = true
 		}
 	}
@@ -27,10 +33,11 @@ func intersectFields(a, b initializedFields) initializedFields {
 }
 
 type constructorCheck struct {
-	program  *program
-	class    *classDecl
-	required map[string]bool
-	err      error
+	program   *program
+	class     *classDecl
+	required  map[string]bool
+	repeating int
+	err       error
 }
 
 func (c *constructorCheck) reject(node ast.Node, message string) {
@@ -43,6 +50,10 @@ func (c *constructorCheck) complete(node ast.Node, state initializedFields) {
 		if !state[name] {
 			if name == "@parent" {
 				c.reject(node, "parent constructor must run on every normal exit")
+				continue
+			}
+			if f := c.class.field(name); f != nil && f.Readonly {
+				c.reject(node, "readonly field "+name+" is not initialized on every normal exit")
 				continue
 			}
 			c.reject(node, "nonnullable field "+name+" is not initialized on every normal exit")
@@ -106,7 +117,7 @@ func (p *program) validateConstruction() error {
 					if field.Static {
 						continue
 					}
-					if p.sourceNeedsInitialization(field.Type, file, ns, map[string]bool{}) || class.mentionsTypeParameter(field.Type) {
+					if field.Readonly || p.sourceNeedsInitialization(field.Type, file, ns, map[string]bool{}) || class.mentionsTypeParameter(field.Type) {
 						check.required[field.Name] = true
 					}
 				}

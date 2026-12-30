@@ -1,6 +1,6 @@
 namespace base
 
-class GenericBase[T ~int] {
+public class GenericBase[T ~int] {
 	public value T
 	constructor(value T) { this.value = value }
 	public func add(n T) T {
@@ -10,7 +10,7 @@ class GenericBase[T ~int] {
 	}
 }
 
-class Base {
+public class Base {
 	public value int
 
 	public func add(n int) int {

@@ -12,6 +12,7 @@ import (
 
 func TestRealCompilerSafeParameterBoundaries(t *testing.T) {
 	cases := []struct{ name, source, expected string }{
+		{"public named API", "namespace main\npublic func f(unused int) {}\nfunc main() {}\n", "func f(unused int)"},
 		{"plain", "namespace main\nfunc f(unused int) { println(\"x\") }\nfunc main() { f(1) }\n", "func f(_ int)"},
 		{"method", "namespace main\nclass Box { public func f(unused int) { println(\"x\") } }\nfunc main() {}\n", "func f(unused int)"},
 		{"default", "namespace main\nfunc f(unused int = 1) { println(\"x\") }\nfunc main() { f() }\n", "func f(unused int = 1)"},

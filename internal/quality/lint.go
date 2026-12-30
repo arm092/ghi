@@ -56,6 +56,9 @@ func lintTokens(tokens []Token, namingStyle string) []Finding {
 				close := tokens[open].Matching
 				if nextKind(tokens, close+1, "{") >= 0 {
 					for j := open + 1; j < close; j++ {
+						if token.Text == "constructor" && promotionVisibility(tokens[j].Text) {
+							continue
+						}
 						if tokens[j].Kind == "IDENT" && (j == open+1 || tokens[j-1].Kind == ",") && tokens[j].Text != "_" && identCount[tokens[j].Text] == 1 {
 							add("unused_parameter", tokens[j], "parameter name has no other identifier occurrence in this file")
 						}

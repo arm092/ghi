@@ -327,6 +327,9 @@ func (p *program) prepareClasses() error {
 					if c.Parent == nil || c.Parent.Interface {
 						return fmt.Errorf("%s:%d: class %s: unknown parent class %s", file.Path, c.Line, c.Name, c.ParentName)
 					}
+					if c.Parent.Final {
+						return fmt.Errorf("%s:%d: cannot extend final class %s", file.Path, c.Line, c.Parent.Name)
+					}
 					expr, err := parser.ParseExpr(c.ParentName)
 					if err != nil {
 						return fmt.Errorf("%s:%d: invalid parent type: %w", file.Path, c.Line, err)
@@ -398,6 +401,9 @@ func (p *program) prepareClasses() error {
 				return fmt.Errorf("%s: %s.%s: override requires an accessible parent method", p.Fset.Position(method.Node.Pos()), c.Name, method.Name)
 			}
 			if base != nil {
+				if base.Final {
+					return fmt.Errorf("%s: cannot override final method %s", p.Fset.Position(method.Node.Pos()), method.Name)
+				}
 				if base.Static || method.Static {
 					return fmt.Errorf("%s: static methods cannot be overridden or hide inherited methods", p.Fset.Position(method.Node.Pos()))
 				}

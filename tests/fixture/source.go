@@ -58,8 +58,8 @@ func sections(source string) []section {
 		if start >= 0 {
 			j := start
 			explicit := false
-			for j < len(ts) && (ts[j].text == "public" || ts[j].text == "private" || ts[j].text == "protected" || ts[j].text == "abstract") {
-				if ts[j].text != "abstract" {
+			for j < len(ts) && (ts[j].text == "public" || ts[j].text == "private" || ts[j].text == "protected" || ts[j].text == "abstract" || ts[j].text == "final") {
+				if ts[j].text != "abstract" && ts[j].text != "final" {
 					explicit = true
 				}
 				j++

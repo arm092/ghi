@@ -20,6 +20,9 @@ type fieldDecl struct {
 	Name, Visibility string
 	Type             ast.Expr
 	Static           bool
+	Readonly         bool
+	Promoted         bool
+	Initializers     map[*ast.SelectorExpr]bool
 	Initial          ast.Expr
 	Owner            *classDecl
 	TypeOrigins      map[*ast.StarExpr]token.Position
@@ -37,6 +40,7 @@ type functionDecl struct {
 	Defaults         map[int]ast.Expr
 	Visibility       string
 	Override         bool
+	Final            bool
 	Static           bool
 	Abstract         bool
 	Owner            *classDecl
@@ -49,6 +53,7 @@ type classDecl struct {
 	InterfaceNames []string
 	Interface      bool
 	Abstract       bool
+	Final          bool
 	Fields         []*fieldDecl
 	Methods        []*functionDecl
 	Constructor    *functionDecl
@@ -252,6 +257,10 @@ func extractExtensions(fset *token.FileSet, filename string, source []byte, cove
 	if err != nil {
 		return nil, nil, err
 	}
+	source, err = normalizeNamed(filename, source, mapping)
+	if err != nil {
+		return nil, nil, err
+	}
 	source, err = normalizeArrows(filename, source, mapping)
 	if err != nil {
 		return nil, nil, err
@@ -277,11 +286,12 @@ func extractExtensions(fset *token.FileSet, filename string, source []byte, cove
 	for i := 0; i < len(tokens); i++ {
 		t := tokens[i]
 		abstractClass := depth == 0 && t.Text == "abstract" && i+1 < len(tokens) && tokens[i+1].Text == "class"
-		if abstractClass {
+		finalClass := depth == 0 && t.Text == "final" && i+1 < len(tokens) && tokens[i+1].Text == "class"
+		if abstractClass || finalClass {
 			i++
 		}
-		if depth == 0 && (abstractClass || t.Text == "class" || (t.Kind == token.INTERFACE && i+1 < len(tokens) && tokens[i+1].Kind == token.IDENT)) {
-			class := &classDecl{Interface: t.Kind == token.INTERFACE, Abstract: abstractClass, Line: t.Line}
+		if depth == 0 && (abstractClass || finalClass || t.Text == "class" || (t.Kind == token.INTERFACE && i+1 < len(tokens) && tokens[i+1].Kind == token.IDENT)) {
+			class := &classDecl{Interface: t.Kind == token.INTERFACE, Abstract: abstractClass, Final: finalClass, Line: t.Line}
 			i++
 			if tokens[i].Kind != token.IDENT {
 				return nil, nil, fmt.Errorf("%s:%d: expected class name", filename, t.Line)
@@ -396,7 +406,7 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 		}
 		visibility := "private"
 		override := false
-		static, abstract := false, false
+		static, abstract, final, readonly := false, false, false, false
 		if class.Interface {
 			visibility = "public"
 		}
@@ -408,6 +418,16 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 					return fmt.Errorf("%s:%d: duplicate static modifier", filename, tokens[i].Line)
 				}
 				static = true
+			} else if tokens[i].Text == "final" {
+				if final {
+					return fmt.Errorf("%s:%d: duplicate final modifier", filename, tokens[i].Line)
+				}
+				final = true
+			} else if tokens[i].Text == "readonly" {
+				if readonly {
+					return fmt.Errorf("%s:%d: duplicate readonly modifier", filename, tokens[i].Line)
+				}
+				readonly = true
 			} else if tokens[i].Text == "abstract" {
 				if abstract {
 					return fmt.Errorf("%s:%d: duplicate abstract modifier", filename, tokens[i].Line)
@@ -422,6 +442,12 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 			return fmt.Errorf("%s: expected class member after modifiers", filename)
 		}
 		first := tokens[i]
+		if final && (class.Interface || abstract || static || first.Kind != token.FUNC) {
+			return fmt.Errorf("%s:%d: final requires a concrete instance method", filename, first.Line)
+		}
+		if readonly && (class.Interface || static || first.Kind == token.FUNC || first.Text == "constructor") {
+			return fmt.Errorf("%s:%d: readonly requires an instance field", filename, first.Line)
+		}
 		if class.Interface && (visibility != "public" || override || static || abstract) {
 			return fmt.Errorf("%s:%d: interface methods must be public and cannot override", filename, first.Line)
 		}
@@ -445,6 +471,13 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 			}
 			parameterStart := tokens[i].End
 			parameters := string(source[parameterStart:tokens[close].Start])
+			var promotions []promotion
+			if first.Text == "constructor" {
+				parameters, promotions, err = promotedParameters(parameters)
+				if err != nil {
+					return fmt.Errorf("%s:%d: %w", filename, first.Line, err)
+				}
+			}
 			i = close + 1
 			resultStart := tokens[close].End
 			for i < end && tokens[i].Kind != token.LBRACE && tokens[i].Kind != token.SEMICOLON {
@@ -487,10 +520,14 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 				}
 				return true
 			})
+			if err := class.promote(fn, promotions, names); err != nil {
+				return fmt.Errorf("%s:%d: %w", filename, first.Line, err)
+			}
 			fn.Visibility = visibility
 			prefix := string(source[:resultStart])
 			fn.SourceTail = token.Position{Filename: filename, Line: 1 + strings.Count(prefix, "\n"), Column: resultStart - strings.LastIndex(prefix, "\n")}
 			fn.Override = override
+			fn.Final = final
 			fn.Static, fn.Abstract = static, abstract
 			fn.Owner = class
 			if name == "constructor" {
@@ -548,7 +585,7 @@ func parseMembers(fset *token.FileSet, filename string, source []byte, tokens []
 			}
 			// Restore the fragment's type positions to the previous ParseExpr origin.
 			typeOffset := fset.File(typ.Pos()).Offset(typ.Pos())
-			field := &fieldDecl{Name: name, Visibility: visibility, Type: typ, Static: static, Initial: initial, Owner: class, TypeOrigins: map[*ast.StarExpr]token.Position{}}
+			field := &fieldDecl{Name: name, Visibility: visibility, Type: typ, Static: static, Readonly: readonly, Initial: initial, Owner: class, TypeOrigins: map[*ast.StarExpr]token.Position{}}
 			ast.Inspect(typ, func(node ast.Node) bool {
 				if star, ok := node.(*ast.StarExpr); ok {
 					offset := typeStart + fset.File(star.Pos()).Offset(star.Pos()) - typeOffset
@@ -568,7 +605,7 @@ func memberModifier(source []byte, tokens []lexeme, i, end int) bool {
 	switch tokens[i].Text {
 	case "public", "private", "protected", "override":
 		return true
-	case "static", "abstract":
+	case "static", "abstract", "final", "readonly":
 		if i+1 >= end {
 			return false
 		}
@@ -584,7 +621,7 @@ func memberModifier(source []byte, tokens []lexeme, i, end int) bool {
 		if next.Text == "constructor" || next.Text == "public" || next.Text == "private" || next.Text == "protected" || next.Text == "override" {
 			return true
 		}
-		if next.Text == "abstract" || next.Text == "static" {
+		if next.Text == "final" || next.Text == "readonly" || next.Text == "abstract" || next.Text == "static" {
 			return true
 		}
 		if next.Kind != token.IDENT {

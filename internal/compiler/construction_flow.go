@@ -56,6 +56,16 @@ func (c *constructorCheck) step(stmt ast.Stmt, state initializedFields) []constr
 		}
 		for _, lhs := range s.Lhs {
 			if name, ok := thisField(lhs); ok && s.Tok == token.ASSIGN {
+				if f := c.class.field(name); f != nil && f.Readonly {
+					if f.Owner != c.class || state["!"+name] || c.repeating > 0 {
+						c.reject(lhs, "cannot reassign readonly field "+name)
+					}
+					if f.Initializers == nil {
+						f.Initializers = map[*ast.SelectorExpr]bool{}
+					}
+					f.Initializers[lhs.(*ast.SelectorExpr)] = true
+					state["!"+name] = true
+				}
 				state[name] = true
 			} else {
 				c.read(lhs, state)
@@ -100,6 +110,8 @@ func (c *constructorCheck) step(stmt ast.Stmt, state initializedFields) []constr
 		}
 		return mergeConstructorExits(output)
 	case *ast.ForStmt:
+		c.repeating++
+		defer func() { c.repeating-- }()
 		output := []constructorExit{}
 		for _, entry := range c.step(s.Init, state) {
 			if entry.flow != token.ILLEGAL {
@@ -128,6 +140,8 @@ func (c *constructorCheck) step(stmt ast.Stmt, state initializedFields) []constr
 		}
 		return mergeConstructorExits(output)
 	case *ast.RangeStmt:
+		c.repeating++
+		defer func() { c.repeating-- }()
 		c.read(s.X, state)
 		output := normal()
 		for _, exit := range c.paths(s.Body.List, []constructorExit{{state.clone(), token.ILLEGAL}}) {
@@ -202,7 +216,19 @@ func (c *constructorCheck) tryPaths(call *ast.CallExpr, state initializedFields)
 	body, _ := call.Args[0].(*ast.FuncLit)
 	handler, _ := call.Args[1].(*ast.FuncLit)
 	finalizer, _ := call.Args[2].(*ast.FuncLit)
+	// A handler may run after any completed write in the try block.
+	before := map[*fieldDecl]int{}
+	for _, f := range c.class.Fields {
+		if f.Readonly {
+			before[f] = len(f.Initializers)
+		}
+	}
 	exits := c.paths(body.Body.List, []constructorExit{{state.clone(), token.ILLEGAL}})
+	for f, count := range before {
+		if len(f.Initializers) > count {
+			state["!"+f.Name] = true
+		}
+	}
 	if handler != nil {
 		next := []constructorExit{}
 		for _, exit := range exits {
